@@ -1,0 +1,3 @@
+# vLLM sunucusu. Betik ortamından AYRI venv'e kurulur (bkz. README).
+vllm
+huggingface_hub       # model indirme (hf komutu)

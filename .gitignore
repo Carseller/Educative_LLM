@@ -1,31 +1,29 @@
-# Simülasyonun ürettiği veriler ve loglar (repoya girmez; kaynak_veri/ girer)
+# Simülasyon çıktıları (kaynak_veri/ repoya girer)
 simulasyon/loglar/
+# simulasyon/veri/   # ham çıktıları repoda tutmak istemiyorsanız açın
 
 # Gizli bilgiler
-simulasyon/.env
-simulasyon/*.token
-simulasyon/secrets*
+.env
+**/.env
+*.token
+secrets*
 
 # Model ağırlıkları ve önbellekler
-simulasyon/*.safetensors
-simulasyon/*.bin
-simulasyon/*.gguf
-simulasyon/models/
-simulasyon/.cache/
-simulasyon/hf_cache/
+*.safetensors
+*.bin
+*.gguf
+models/
+.cache/
+hf_cache/
 
 # Python
 .venv/
+venv/
 __pycache__/
 *.pyc
-simulasyon/__pycache__/
-simulasyon/*.pyc
-simulasyon/.venv/
-simulasyon/venv/
-simulasyon/.pytest_cache/
-simulasyon/.ipynb_checkpoints/
+.pytest_cache/
+.ipynb_checkpoints/
 
-# folders
-
+# Yerel klasörler
 /data_sets
 /docs

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import random
 import re
 import time
@@ -77,8 +78,10 @@ class LLMIstemci:
         from openai import AsyncOpenAI
         self.cfg = cfg
         self.model = cfg["model"]
-        self.istemci = AsyncOpenAI(base_url=cfg["api_url"], api_key=cfg.get("api_anahtari", "EMPTY"),
-                                   timeout=cfg.get("zaman_asimi_sn", 900), max_retries=0)
+        self.istemci = AsyncOpenAI(
+            base_url=cfg["api_url"],
+            api_key=os.environ.get("VLLM_API_KEY") or cfg.get("api_anahtari") or "EMPTY",
+            timeout=cfg.get("zaman_asimi_sn", 900), max_retries=0)
         self.json_modu = cfg.get("json_zorlama", "auto")
         self.ag_yeniden = cfg.get("ag_yeniden_deneme", 5)
         self.istatistik: Counter = Counter()
