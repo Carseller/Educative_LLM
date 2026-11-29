@@ -8,6 +8,9 @@ import yaml
 
 KOK = Path(__file__).resolve().parent.parent
 FIKSTUR = Path(__file__).resolve().parent / "veri"
+sys.path.insert(0, str(KOK))
+
+from src import yollar  # noqa: E402
 
 
 def _calistir(betik: str, cfg: Path, *ek: str) -> str:
@@ -22,7 +25,7 @@ def _oku(yol: Path) -> list[dict]:
 
 
 def test_boru_hatti(tmp_path):
-    cfg = yaml.safe_load((KOK / "config.yaml").read_text(encoding="utf-8"))
+    cfg = yaml.safe_load(yollar.CONFIG.read_text(encoding="utf-8"))
     cfg["dizinler"] = {"veri": str(tmp_path / "veri"), "log": str(tmp_path / "loglar"), "istem": str(KOK / "istemler")}
     cfg["eszamanli"] = 4
     cfg_yol = tmp_path / "config.yaml"

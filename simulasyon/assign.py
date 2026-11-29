@@ -14,7 +14,9 @@ import json
 import os
 import re
 
-KLASOR = "kaynak_veri"
+from src import yollar
+
+KLASOR = yollar.KAYNAK_VERI
 ILERI_BAK = 5          # uyuşmazlıkta kaç satır ileriye bakılacak
 ORTUSME_ESIK = 0.5     # soru sayılarının Jaccard benzerliği eşiği
 

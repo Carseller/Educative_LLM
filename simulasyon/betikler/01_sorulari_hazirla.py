@@ -16,6 +16,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src import yollar  # noqa: E402
 from src.gsm8k import kayma_bul, socratic_ayristir, son_cevaplar_uyumlu  # noqa: E402
 from src.ortak import config_yukle, jsonl_ekle, jsonl_oku, mevcut_idler  # noqa: E402
 from src.sayilar import benzersiz, esit, kume_esit, tokenlar  # noqa: E402
@@ -79,7 +80,7 @@ def soru_isle(en_i: int, bolum: str, en: dict, tr: dict) -> tuple[dict | None, s
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=None)
+    ap.add_argument("--config", default=str(yollar.CONFIG))
     ap.add_argument("--yerel-dizin", default=None,
                     help="İndirmek yerine {en,tr}_{train,test}.jsonl dosyalarını buradan oku (test/çevrimdışı)")
     ap.add_argument("--limit", type=int, default=None, help="Bölüm başına en fazla N EN satırı işle")

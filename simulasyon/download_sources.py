@@ -12,7 +12,9 @@ import os
 from datasets import load_dataset
 from huggingface_hub import HfApi
 
-HEDEF = "kaynak_veri"
+from src import yollar
+
+HEDEF = yollar.KAYNAK_VERI
 
 # (hf_deposu, alt_kume, bölüm, dosya_adı)
 KAYNAKLAR = [

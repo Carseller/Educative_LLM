@@ -13,13 +13,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src import yollar  # noqa: E402
 from src.gsm8k import kayma_bul, socratic_ayristir, son_cevap_ham, son_cevaplar_uyumlu  # noqa: E402
 from src.ortak import config_yukle, rng  # noqa: E402
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", default=None)
+    ap.add_argument("--config", default=str(yollar.CONFIG))
     ap.add_argument("--n", type=int, default=20)
     args = ap.parse_args()
     cfg = config_yukle(args.config)

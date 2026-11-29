@@ -18,6 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src import yollar  # noqa: E402
 from src.ortak import config_yukle, jsonl_ekle, jsonl_oku, mevcut_idler  # noqa: E402
 from src.sayilar import bicimle  # noqa: E402
 
@@ -103,7 +104,7 @@ def dpo_adaylari(d: dict, denemeler: list[dict]) -> list[dict]:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=None)
+    ap.add_argument("--config", default=str(yollar.CONFIG))
     ap.add_argument("--tur-siniri-dahil", action="store_true")
     ap.add_argument("--tam-diyalog", action="store_true")
     args = ap.parse_args()

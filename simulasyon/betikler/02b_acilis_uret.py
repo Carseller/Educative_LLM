@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src import yollar  # noqa: E402
 from src.hakem import Hakem  # noqa: E402
 from src.istemler import Istemler, acilis_birlestir, acilis_semasi  # noqa: E402
 from src.llm_istemci import AgHatasi, LLMIstemci, SahteIstemci  # noqa: E402
@@ -105,7 +106,7 @@ def cesitlilik_raporu(cfg: dict) -> None:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=None)
+    ap.add_argument("--config", default=str(yollar.CONFIG))
     ap.add_argument("--sahte", action="store_true", help="GPU'suz sahte istemci")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--senaryo-dosyasi", default=None)

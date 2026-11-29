@@ -11,13 +11,15 @@ from pathlib import Path
 
 import yaml
 
-KOK = Path(__file__).resolve().parent.parent  # simulasyon/
+from . import yollar
+
+KOK = yollar.KOK  # simulasyon/
 
 
 # ---------------------------------------------------------------- yapılandırma
 def config_yukle(yol: str | Path | None = None) -> dict:
     """config.yaml'ı okur; dizinleri mutlak yola çevirip `_yollar` altına koyar."""
-    yol = Path(yol) if yol else KOK / "config.yaml"
+    yol = Path(yol) if yol else yollar.CONFIG
     with open(yol, encoding="utf-8") as f:
         cfg = yaml.safe_load(f)
     taban = yol.resolve().parent

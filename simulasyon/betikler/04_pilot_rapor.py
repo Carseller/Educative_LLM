@@ -15,6 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src import yollar  # noqa: E402
 from src.ortak import config_yukle, jsonl_oku, rng  # noqa: E402
 
 
@@ -162,7 +163,7 @@ def rapor(cfg: dict, ornek_sayisi: int = 3) -> str:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=None)
+    ap.add_argument("--config", default=str(yollar.CONFIG))
     ap.add_argument("--ornek", type=int, default=3, help="Her bitiş türünden kaç örnek diyalog")
     args = ap.parse_args()
     cfg = config_yukle(args.config)

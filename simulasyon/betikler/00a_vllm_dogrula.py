@@ -20,6 +20,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src import yollar  # noqa: E402
 from src.istemler import ogrenci_semasi  # noqa: E402
 from src.llm_istemci import JSON_MODLARI, LLMIstemci, iz_ayir, json_coz  # noqa: E402
 from src.ortak import config_yukle  # noqa: E402
@@ -111,7 +112,7 @@ async def main_async(cfg: dict) -> int:
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", default=None)
+    ap.add_argument("--config", default=str(yollar.CONFIG))
     args = ap.parse_args()
     sys.exit(asyncio.run(main_async(config_yukle(args.config))))
 

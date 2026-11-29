@@ -1,0 +1,7 @@
+# Simülasyon betikleri için ayrı venv (Python 3.12). vLLM bu venv'e kurulmaz.
+openai
+httpx
+pyyaml
+datasets
+pytest
+huggingface_hub

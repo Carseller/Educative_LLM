@@ -7,6 +7,7 @@ import pytest
 KOK = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(KOK))
 
+from src import yollar  # noqa: E402
 from src.diyalog import Mesaj  # noqa: E402
 from src.durum import OgrenciDurumu  # noqa: E402
 from src.hakem import Hakem  # noqa: E402
@@ -40,7 +41,7 @@ NATALIA_SENARYO = {
 
 @pytest.fixture(scope="session")
 def cfg():
-    return config_yukle(KOK / "config.yaml")
+    return config_yukle(yollar.CONFIG)
 
 
 @pytest.fixture(scope="session")
