@@ -1,0 +1,28 @@
+# Simülasyonun ürettiği veriler ve loglar (repoya girmez; kaynak_veri/ girer)
+simulasyon/loglar/
+
+# Gizli bilgiler
+simulasyon/.env
+simulasyon/*.token
+simulasyon/secrets*
+
+# Model ağırlıkları ve önbellekler
+simulasyon/*.safetensors
+simulasyon/*.bin
+simulasyon/*.gguf
+simulasyon/models/
+simulasyon/.cache/
+simulasyon/hf_cache/
+
+# Python
+simulasyon/__pycache__/
+simulasyon/*.pyc
+simulasyon/.venv/
+simulasyon/venv/
+simulasyon/.pytest_cache/
+simulasyon/.ipynb_checkpoints/
+
+# folders
+
+/data_sets
+/docs
