@@ -15,6 +15,9 @@ simulasyon/.cache/
 simulasyon/hf_cache/
 
 # Python
+.venv/
+__pycache__/
+*.pyc
 simulasyon/__pycache__/
 simulasyon/*.pyc
 simulasyon/.venv/

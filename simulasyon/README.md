@@ -5,15 +5,16 @@ kapalı, JSON) rollerinde konuştuğu Türkçe diyaloglar üretir. Her turu dete
 denetler; geçmeyen tur yeniden üretilir. Çıktı: SFT verisi (sistem istemi yok, iz + Türkçe cevap) ve
 DPO aday çiftleri.
 
-Talimat: `../betik_talimatı.md`.
+Talimat: `betik_talimatı.md`. Yollar `src/yollar.py` üzerinden dosya konumundan türetilir; betikler repo kökünden de `simulasyon/` içinden de çalıştırılabilir.
 
 ## Kurulum
 
 ```bash
-cd simulasyon
-uv venv --python 3.12 .venv            # ya da: python -m venv .venv
-uv pip install --python .venv/bin/python -r requirements.txt
-.venv/bin/python -m pytest testler -q   # 73 test, GPU gerekmez
+cd simulasyon/betikler
+uv venv --python 3.12 .venv
+uv pip install -r requirements.txt
+cd ..
+betikler/.venv/bin/python -m pytest testler -q   # GPU gerekmez
 ```
 
 ## vLLM sunucusu (1× H100 80 GB)
@@ -56,7 +57,7 @@ vllm serve Qwen/Qwen3.8-27B \
 | 5 | `betikler/05_egitim_formatina_cevir.py` | – | ham_diyaloglar + denemeler → `veri/sft.jsonl`, `veri/dpo_adaylari.jsonl` |
 
 ```bash
-PY=.venv/bin/python
+PY=betikler/.venv/bin/python
 $PY betikler/00a_vllm_dogrula.py
 $PY betikler/01_sorulari_hazirla.py
 $PY betikler/02a_senaryo_olustur.py
@@ -96,8 +97,9 @@ src/
   istemler.py               şablon doldurma, JSON şemaları
   llm_istemci.py            vLLM istemcisi (JSON zorlama sarmalayıcısı) + sahte istemci
   diyalog.py                diyalog döngüsü, rol çevirme
-  ortak.py                  config, JSONL, hash, tohumlama
-betikler/  testler/  veri/  loglar/
+   ortak.py                  config, JSONL, hash, tohumlama
+   yollar.py                 config/istemler/veri/loglar/kaynak_veri mutlak yolları
+betikler/  testler/  veri/  loglar/  kaynak_veri/
 ```
 
 ## Bölüm 3 doğrulama sonuçları

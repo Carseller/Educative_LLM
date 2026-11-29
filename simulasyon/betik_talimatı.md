@@ -47,11 +47,13 @@ simulasyon/
     yasakli_ifadeler.yaml
   veri/            # üretilen jsonl dosyaları
   loglar/
+  kaynak_veri/     # indirilen/eşleştirilen GSM8K kaynakları
   src/
     llm_istemci.py
     hakem.py
     sayilar.py
     durum.py
+    yollar.py
   betikler/
     01_sorulari_hazirla.py
     02a_senaryo_olustur.py
