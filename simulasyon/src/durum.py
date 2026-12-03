@@ -31,7 +31,9 @@ class OgrenciDurumu:
     israr_kullanilan: list[str] = field(default_factory=list)
     son_cevap_verildi: bool = False
     tamamlandi: bool = False
+    kapanis_nedeni: str | None = None
     ogrenci_kapatti: bool = False
+    kapanis_deneme: int = 0        # son cevap verildikten sonra öğretmenin kapatmadığı (soru sorduğu) tur sayısı
     olaylar: list[dict] = field(default_factory=list)   # loglanan, doğrulanamayan geçişler
 
     # ------------------------------------------------------------ kurulum
@@ -58,7 +60,7 @@ class OgrenciDurumu:
         mesaj = senaryo.get("acilis_mesaji") or ""
         if p["acilis"] not in ("yanlis_denemeli", "kontrol_isteyen") or not mesaj:
             return
-        sayilar = sayilari_cikar(mesaj, "tr")
+        sayilar = sayilari_cikar((senaryo.get("acilis_ham") or {}).get("mesaj", mesaj), "tr")
         verilen = senaryo.get("acilis_verilen_deger")
         if p["acilis"] == "kontrol_isteyen" and senaryo["bilgi_sablonu"] == "hepsi_biliyor" and esit(verilen, self.son_cevap):
             for a in self.adimlar:
@@ -116,8 +118,8 @@ class OgrenciDurumu:
         a = self.adim(no)
         if a is None or deger is None:
             return None
-        if no == self.n and esit(deger, self.son_cevap):
-            return True
+        if no == self.n:
+            return esit(deger, self.son_cevap)
         if a.deger is None:
             return None
         return esit(deger, a.deger)
@@ -128,6 +130,7 @@ class OgrenciDurumu:
             self.israr_kullanilan.append(js["israr_taktigi"])
         if js.get("kapatmak_istiyor"):
             self.ogrenci_kapatti = True
+            self.kapanis_nedeni = js.get("kapanis_nedeni") or "ogrenci_kapatti"
 
         k = js.get("denenen_adim")
         a = self.adim(k)
@@ -144,7 +147,7 @@ class OgrenciDurumu:
         if a is None or len(tahmin) >= 2:
             return  # VARSAYIM: çoklu tahmin bir adımı tamamlamaz
         if a.deger is None and k != self.n:
-            if v is not None or js.get("mesaj"):
+            if v is not None:
                 # VARSAYIM: değeri bilinmeyen adım, öğrenci onu denediğini bildirince tamamlanır.
                 a.tamamlandi = True
                 a.dogrulanamadi = True
@@ -174,10 +177,19 @@ class OgrenciDurumu:
                     a.dogrulanamadi = a.deger is None
                     self._olay("ozet_adim_tamamlandi", adim=a.no)
 
-    def ogretmen_turu_eklendi(self) -> None:
-        """Öğretmen turu kabul edilip eklendikten sonra çağrılır."""
-        if self.son_cevap_verildi or self.ogrenci_kapatti:
+    def ogretmen_turu_eklendi(self, kapanis: bool = True) -> None:
+        """Öğretmen turu kabul edilip eklendikten sonra çağrılır.
+
+        kapanis=False: öğretmen cevap bekleyen bir soru sordu; diyalog sürer.
+        Öğrenci bırakmak istediyse (ogrenci_kapatti) öğretmenin mesajı her durumda kapanıştır.
+        """
+        if self.ogrenci_kapatti:
             self.tamamlandi = True
+        elif self.son_cevap_verildi:
+            if kapanis:
+                self.tamamlandi = True
+            else:
+                self.kapanis_deneme += 1
 
     def _olay(self, tur: str, **kw) -> None:
         self.olaylar.append({"olay": tur, **kw})
@@ -190,4 +202,5 @@ class OgrenciDurumu:
             "son_cevap_verildi": self.son_cevap_verildi,
             "tamamlandi": self.tamamlandi,
             "ogrenci_kapatti": self.ogrenci_kapatti,
+            "kapanis_deneme": self.kapanis_deneme,
         }

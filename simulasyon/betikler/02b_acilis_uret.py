@@ -18,7 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from src import yollar  # noqa: E402
 from src.hakem import Hakem  # noqa: E402
 from src.istemler import Istemler, acilis_birlestir, acilis_semasi  # noqa: E402
-from src.llm_istemci import AgHatasi, LLMIstemci, SahteIstemci  # noqa: E402
+from src.llm_istemci import AgHatasi, IcerikSiniri, LLMIstemci, SahteIstemci  # noqa: E402
 from src.ortak import (config_yukle, istek_seed, istem_surumleri, jsonl_ekle, jsonl_oku,  # noqa: E402
                        mevcut_idler, simdi, tr_kucuk)
 
@@ -33,12 +33,17 @@ async def acilis_uret(senaryo: dict, istemci, hakem: Hakem, istemler: Istemler, 
             y = await istemci.ogrenci_json(None, [{"role": "user", "content": istem}], sema,
                                            seed=istek_seed(cfg["seed"], senaryo["id"], "acilis", deneme),
                                            sahte_baglam={"tur": "acilis", "senaryo": senaryo, "deneme": deneme})
-        except AgHatasi as e:
-            return {"durum": "ag_hatasi", "neden": str(e)[:300]}
+        except IcerikSiniri:
+            return {"durum": "atildi", "kayit": {**senaryo, "atilma_nedeni": "baglam_siniri"}}
+        except AgHatasi:
+            return {"durum": "ag_hatasi", "neden": "ag_hatasi"}
         sorunlar = hakem.acilis_kontrol(y.js, senaryo)
+        if y.finish_reason == "length":
+            sorunlar.ekle("token_siniri")
         jsonl_ekle(cfg["_yollar"]["acilis_denemeleri"], {
             "senaryo_id": senaryo["id"], "calisma_id": calisma_id, "deneme": deneme, "kabul": not sorunlar,
-            "sorunlar": list(sorunlar), "js": y.js, "ham": y.icerik if y.js is None else None,
+            "sorunlar": list(sorunlar), "uyarilar": sorunlar.uyarilar, "kullanim": y.kullanim,
+            "sure_sn": y.sure_sn, "js": y.js, "ham": y.icerik if y.js is None else None,
             "ayristirma": y.json_hatasi, "ag_hatasi": y.ag_hatasi, "zaman": simdi()})
         son_sorunlar = list(sorunlar)
         if not sorunlar:
@@ -46,10 +51,11 @@ async def acilis_uret(senaryo: dict, istemci, hakem: Hakem, istemler: Istemler, 
             if senaryo["persona"]["acilis"] in ("kopyala_yapistir", "cevabi_ne"):
                 mesaj, verilen = acilis_birlestir(js, senaryo["soru_tr"]), None
             else:
-                mesaj, verilen = js["mesaj"], js.get("verilen_deger")
+                mesaj = senaryo["soru_tr"] + "\n\n" + js["mesaj"]
+                verilen = js.get("verilen_deger")
             return {"durum": "kabul", "kayit": {**senaryo, "acilis_mesaji": mesaj, "acilis_verilen_deger": verilen,
-                                                 "acilis_ham": js, "acilis_deneme_sayisi": deneme + 1}}
-    return {"durum": "atildi", "kayit": {**senaryo, "atilma_nedeni": "acilis_3_deneme", "son_sorunlar": son_sorunlar}}
+                                                 "acilis_ham": js, "acilis_uyarilari": sorunlar.uyarilar, "acilis_deneme_sayisi": deneme + 1}}
+    return {"durum": "atildi", "kayit": {**senaryo, "atilma_nedeni": "acilis_deneme_siniri", "son_sorunlar": son_sorunlar}}
 
 
 async def calistir(args, cfg: dict) -> None:

@@ -56,13 +56,13 @@ def istem_yolu(cfg: dict, anahtar: str) -> Path:
 
 
 # ---------------------------------------------------------------- JSONL
-def jsonl_oku(yol: str | Path) -> list[dict]:
+def jsonl_oku(yol: str | Path, *, bozuk_satirlar: list[int] | None = None) -> list[dict]:
     """JSONL okur. Yarım kalmış (bozuk) son satırı uyarıyla atlar."""
     yol = Path(yol)
     if not yol.exists():
         return []
     kayitlar = []
-    with open(yol, encoding="utf-8") as f:
+    with open(yol, "rb") as f:
         satirlar = f.readlines()
     for i, s in enumerate(satirlar):
         s = s.strip()
@@ -70,15 +70,23 @@ def jsonl_oku(yol: str | Path) -> list[dict]:
             continue
         try:
             kayitlar.append(json.loads(s))
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, UnicodeDecodeError):
+            if bozuk_satirlar is not None:
+                bozuk_satirlar.append(i + 1)
             print(f"UYARI: {yol.name} satır {i + 1} okunamadı, atlandı.", file=sys.stderr)
     return kayitlar
 
 
 def jsonl_ekle(yol: str | Path, kayit: dict) -> None:
     """Tek kaydı ekleme modunda yazar ve hemen diske boşaltır."""
-    with open(yol, "a", encoding="utf-8") as f:
-        f.write(json.dumps(kayit, ensure_ascii=False, default=_json_varsayilan) + "\n")
+    # Kesinti son satırı yarım bırakmışsa sonraki sağlam kayıtla birleşmesini engelle.
+    satir = json.dumps(kayit, ensure_ascii=False, default=_json_varsayilan).encode("utf-8") + b"\n"
+    with open(yol, "a+b") as f:
+        if f.tell():
+            f.seek(-1, 2)
+            if f.read(1) != b"\n":
+                satir = b"\n" + satir
+        f.write(satir)
         f.flush()
 
 

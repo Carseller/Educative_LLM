@@ -31,8 +31,6 @@ def uyumluluk_ihlali(sablon: str, acilis: str, davranis: str, adimlar: list[dict
         return "yanlis_denemeli_hatali_adim_yok"
     if acilis == "kontrol_isteyen" and sablon not in ("hepsi_biliyor", "bir_hatali"):
         return "kontrol_isteyen_sablon_uyumsuz"
-    if sablon == "hepsi_biliyor" and davranis == "kaygili":
-        return "hepsi_biliyor_kaygili"
     if adimlar is not None:
         hatali = [a["no"] for a in adimlar if a.get("durum") == "hatali"]
         kilitli = [a["no"] for a in adimlar if a.get("durum") == "kilitli"]
@@ -120,6 +118,13 @@ def _aday(r: random.Random, soru: dict, cfg: dict, haric: set | None = None) -> 
     u = cfg["uslup"]
     return {
         "soru_id": soru["id"],
+        "kaynak_split": soru["id"].split("_")[1],
+        "soru_en": soru.get("soru_en"),
+        "referans_cozum_en": soru.get("referans_cozum_en"),
+        "ceviri": soru.get("ceviri"),
+        "yardim_tercihi": r.choice(["İlk adım için ipucu iste", "Kavramı açıklamasını iste",
+                                    "Yöntemi gerekçesiyle iste", "Çözülmüş benzer bir örnek iste",
+                                    "Soruyu kendi sözlerinle sun"]),
         "soru_tr": soru["soru_tr"],
         "adimlar": adimlar,
         "son_cevap": soru["son_cevap"],

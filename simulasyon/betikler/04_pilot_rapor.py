@@ -15,6 +15,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.analiz import pilot_olcumleri
+import json
 from src import yollar  # noqa: E402
 from src.ortak import config_yukle, jsonl_oku, rng  # noqa: E402
 
@@ -158,16 +160,29 @@ def rapor(cfg: dict, ornek_sayisi: int = 3) -> str:
         L += [f"### {b} ({len(aday)} diyalog)", ""]
         for d in r.sample(aday, min(ornek_sayisi, len(aday))):
             L += diyalog_metni(d)
+    sft = jsonl_oku(y["veri"] / "sft_v2.jsonl")
+    ceviri = jsonl_oku(y["veri"] / "ceviri_kontrol.jsonl")
+    olcum = pilot_olcumleri(ham, atilan, denemeler, sft, ceviri)
+    L += ["## Davranış göstergeleri ve ölçüm kapsamı", "",
+          "Eylem, seviye ve talep etiketleri yaklaşık metin göstergeleridir. "
+          "Token toplamları yalnız sayacı bildiren çağrıları kapsar.", "",
+          "```json", json.dumps(olcum, ensure_ascii=False, indent=2), "```"]
     return "\n".join(L)
 
 
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", default=str(yollar.CONFIG))
+    ap.add_argument("--eski-pilot", action="store_true", help="Arşivdeki veri/ ve loglar/ ile aynı ölçümleri karşılaştır")
     ap.add_argument("--ornek", type=int, default=3, help="Her bitiş türünden kaç örnek diyalog")
     args = ap.parse_args()
     cfg = config_yukle(args.config)
     metin = rapor(cfg, args.ornek)
+    if args.eski_pilot:
+        v = yollar.VERI
+        eski = pilot_olcumleri(jsonl_oku(v / "ham_diyaloglar.jsonl"), jsonl_oku(v / "atilan_diyaloglar.jsonl"),
+                              jsonl_oku(yollar.LOGLAR / "denemeler.jsonl"), jsonl_oku(v / "sft.jsonl"), [])
+        metin += "\n\n## Eski pilot (arşivdeki güncel kesit)\n\n```json\n" + json.dumps(eski, ensure_ascii=False, indent=2) + "\n```"
     Path(cfg["_yollar"]["pilot_rapor"]).write_text(metin, encoding="utf-8")
     print(metin)
     print(f"\nYazıldı: {cfg['_yollar']['pilot_rapor']}")

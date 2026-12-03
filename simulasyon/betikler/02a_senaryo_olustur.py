@@ -8,11 +8,15 @@ from __future__ import annotations
 
 import argparse
 import sys
+import random
+import json
 from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
+from src.gsm8k import socratic_ayristir
+from src.kalite import ceviri_isaretleri
 from src import yollar  # noqa: E402
 from src.ortak import config_yukle, jsonl_ekle, jsonl_oku, mevcut_idler  # noqa: E402
 from src.senaryo import soru_senaryolari  # noqa: E402
@@ -26,11 +30,39 @@ def main() -> None:
     cfg = config_yukle(args.config)
     y = cfg["_yollar"]
 
-    sorular = jsonl_oku(y["sorular_train"])
-    if any("_test_" in s["id"] for s in sorular):
-        sys.exit("HATA: girdide test bölümü sorusu var; test bölümü simülasyona girmez.")
-    if args.limit:
-        sorular = sorular[: args.limit]
+    kaynak = y["sorular_train"]
+    if not kaynak.exists():
+        kaynak = y["taban"] / cfg["hazir_havuz"] / "sorular_train.jsonl"
+    if not kaynak.exists():
+        sys.exit(f"Hazır havuz bulunamadı: {kaynak}")
+    sorular = jsonl_oku(kaynak)
+    if len({s["id"] for s in sorular}) != len(sorular) or any("_train_" not in s["id"] for s in sorular):
+        sys.exit("Havuzda yinelenen kimlik veya train dışı kayıt var.")
+    referans = jsonl_oku(yollar.KAYNAK_VERI / "gsm8k_en_socratic_train.jsonl")
+    temiz = []
+    # Problem başına bir kez denetle. Her yeniden çalıştırmada raporu atomik yenile.
+    rapor_yolu = y["veri"] / "ceviri_kontrol.jsonl"
+    with rapor_yolu.with_suffix(".tmp").open("w", encoding="utf-8") as f:
+        for soru in sorular:
+            kodlar = ceviri_isaretleri(soru["soru_en"], soru["soru_tr"])
+            i = int(soru["id"].rsplit("_", 1)[1])
+            if i < len(referans) and referans[i]["question"] == soru["soru_en"]:
+                soru["referans_cozum_en"] = referans[i]["answer"]
+                adimlar, son = socratic_ayristir(referans[i]["answer"])
+                if son != soru["son_cevap"] or [a["deger"] for a in adimlar] != [a["deger"] for a in soru["adimlar"]]:
+                    kodlar.append("referans_cozum")
+                if "son_adim_son_cevaptan_farkli" in soru.get("uyarilar", []):
+                    kodlar.append("son_adim_incele")
+            else:
+                kodlar.append("kaynak_kimligi")
+            soru["ceviri"] = {"surum": 2, "gostergeler": kodlar}
+            print(json.dumps({"id": soru["id"], **soru["ceviri"]}, ensure_ascii=False), file=f)
+            if not kodlar:
+                temiz.append(soru)
+    rapor_yolu.with_suffix(".tmp").replace(rapor_yolu)
+    random.Random(cfg["seed"]).shuffle(temiz)
+    limit = args.limit if args.limit is not None else cfg.get("pilot_problem")
+    sorular = temiz[:limit]
     hazir = mevcut_idler(y["senaryolar"])
     yeni = 0
     for soru in sorular:

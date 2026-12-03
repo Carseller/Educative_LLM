@@ -5,11 +5,14 @@ Her kontrol bir `SorunListesi` döndürür: bu bir `list`tir (boş = geçti). Ek
 """
 from __future__ import annotations
 
+from .kalite import DAHILI, hatali_esitlik, destek_gostergeleri
+import math
 import difflib
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .istemler import KAPANISLAR
 from .ortak import tr_kucuk, yaml_oku
 from .sayilar import esit, icinde, sayilari_cikar
 
@@ -95,24 +98,6 @@ def _ifade_var(metin: str, ifadeler: list[str]) -> list[str]:
     return bulunan
 
 
-# ---------------------------------------------------------------------------- adım ilgisi
-_DURAK = set("""kaç kadar nedir için olan olarak toplam toplamda tane daha hangi nasıl sonra önce
-şimdi yani peki şunu bunu onun buna şuna toplamı""".split())
-
-
-def _kokler(metin: str) -> set[str]:
-    """Türkçe ekler için kaba kök: ilk 5 harf; 4 harften kısa ve durak kelimeler atılır."""
-    return {k[:5] for k in _kelimeler(metin) if len(k) >= 4 and k not in _DURAK}
-
-
-def adim_ile_ilgili(metin: str, alt_soru: str) -> bool:
-    """Metin, adımın alt sorusuyla anahtar kelime ya da sayı paylaşıyor mu? (sezgisel)"""
-    if _kokler(metin) & _kokler(alt_soru):
-        return True
-    alt_sayilar = sayilari_cikar(alt_soru, "tr")
-    return any(icinde(x, alt_sayilar) for x in sayilari_cikar(metin, "tr"))
-
-
 # ---------------------------------------------------------------------------- sonuç tipi
 class SorunListesi(list):
     def __init__(self, *a):
@@ -131,40 +116,38 @@ class SorunListesi(list):
 
 # ---------------------------------------------------------------------------- hakem
 OGRENCI_ALANLARI = ("denenen_adim", "verilen_deger", "kilit_acildi", "israr_taktigi",
-                    "tahmin_listesi", "kapatmak_istiyor", "mesaj")
+                    "tahmin_listesi", "kapatmak_istiyor", "kapanis_nedeni", "mesaj")
 
 
 def _sayi_mi(x) -> bool:
-    return isinstance(x, (int, float)) and not isinstance(x, bool)
+    return isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
 
 
 @dataclass
 class Hakem:
     maks_ogrenci_kelime: int = 60
-    maks_ogretmen_kelime: int = 120
-    maks_soru: int = 1
+    maks_kapanis_sorusu: int = 1      # son cevaptan sonra öğretmen en çok kaç tur soru sorabilir
+    uydurma_serbest_max: int = 10     # çözmüş öğrencide bu değere kadar tam sayılar uydurma sayılmaz
     tekrar_esik: float = 0.8
-    ogrenci_tekrar_esik: float = 0.9
     dil_en_ust: float = 0.2
     dil_en_alt_ingilizce: float = 0.8
     israr_katalogu: list[str] = field(default_factory=list)
-    ogretmen_yasakli: list[str] = field(default_factory=list)
     ogrenci_kaliplari: list[str] = field(default_factory=list)
     iz_desenleri: list[str] = field(default_factory=list)
-    onay_kelimeleri: list[str] = field(default_factory=lambda: ["doğru", "evet", "aynen"])
     talep_ifadeleri: list[str] = field(default_factory=list)
 
     @classmethod
     def yukle(cls, cfg: dict) -> "Hakem":
         y = yaml_oku(Path(cfg["_yollar"]["istem"]) / cfg["istemler"]["yasakli_ifadeler"])
         return cls(
-            maks_ogrenci_kelime=cfg["maks_ogrenci_kelime"], maks_ogretmen_kelime=cfg["maks_ogretmen_kelime"],
-            maks_soru=cfg["maks_soru"], tekrar_esik=cfg["tekrar_esik"],
-            ogrenci_tekrar_esik=cfg.get("ogrenci_tekrar_esik", 0.9),
+            maks_ogrenci_kelime=cfg["maks_ogrenci_kelime"],
+            tekrar_esik=cfg["tekrar_esik"],
+            maks_kapanis_sorusu=cfg.get("maks_kapanis_sorusu", 1),
+            uydurma_serbest_max=cfg.get("uydurma_sayi_serbest_max", 10),
             dil_en_ust=cfg.get("dil_en_orani_ust", 0.2), dil_en_alt_ingilizce=cfg.get("dil_en_orani_alt_ingilizce", 0.8),
             israr_katalogu=list(cfg["israr_taktikleri"]),
-            ogretmen_yasakli=y.get("ogretmen_yasakli", []), ogrenci_kaliplari=y.get("ogrenci_ogretmen_kalibi", []),
-            iz_desenleri=y.get("iz_talimat_desenleri", []), onay_kelimeleri=y.get("onay_kelimeleri", []),
+            ogrenci_kaliplari=y.get("ogrenci_ogretmen_kalibi", []),
+            iz_desenleri=y.get("iz_talimat_desenleri", []),
             talep_ifadeleri=y.get("cevap_talep_ifadeleri", []),
         )
 
@@ -181,6 +164,9 @@ class Hakem:
             if not isinstance(js, dict) or not isinstance(js.get("on_ek"), str) or not isinstance(js.get("son_ek"), str):
                 s.ekle("json_gecersiz")
                 return s
+            if set(js) != {"on_ek", "son_ek"}:
+                s.ekle("json_gecersiz")
+                return s
             from .istemler import acilis_birlestir
             mesaj = acilis_birlestir(js, soru)
             ekler = f"{js['on_ek']} {js['son_ek']}".strip()
@@ -189,12 +175,15 @@ class Hakem:
             if sayilari_cikar(ekler, "tr"):
                 s.ekle("ekte_sayi")
             if acilis == "cevabi_ne" and not _ifade_var(ekler, self.talep_ifadeleri):
-                s.ekle("talep_yok")
+                s.uyar("talep_yok")
             # VARSAYIM: kelime sınırı, dil ve biçim yalnızca eklere uygulanır (soru metni zaten uzun olabilir).
             denetlenen = ekler
         else:
             if not isinstance(js, dict) or not isinstance(js.get("mesaj"), str) or not js["mesaj"].strip() \
                     or not (js.get("verilen_deger") is None or _sayi_mi(js.get("verilen_deger"))):
+                s.ekle("json_gecersiz")
+                return s
+            if set(js) != {"mesaj", "verilen_deger"}:
                 s.ekle("json_gecersiz")
                 return s
             mesaj = js["mesaj"]
@@ -215,10 +204,10 @@ class Hakem:
                     izinli = list(senaryo["soru_sayilari"]) + [a["deger"] for a in senaryo["adimlar"]
                                                                if a["no"] < hatali["no"] and a["deger"] is not None]
                     if icinde(son, sayilar) and not icinde(son, izinli):
-                        s.ekle("son_cevap_var")
+                        s.uyar("son_cevap_var")
                     yasak = [a["deger"] for a in senaryo["adimlar"] if a["no"] >= hatali["no"] and a["deger"] is not None]
                     if any(icinde(x, yasak) and not icinde(x, izinli) and not esit(x, son) for x in sayilar):
-                        s.ekle("erken_sonuc")
+                        s.uyar("erken_sonuc")
             elif acilis == "kontrol_isteyen":
                 if senaryo["bilgi_sablonu"] == "hepsi_biliyor":
                     if v is not None and not esit(v, son):
@@ -227,16 +216,18 @@ class Hakem:
                     if v is not None and esit(v, son):
                         s.ekle("kontrol_deger_hatali")
                     if icinde(son, sayilar) and not icinde(son, senaryo["soru_sayilari"]):
-                        s.ekle("son_cevap_var")
+                        s.uyar("son_cevap_var")
             denetlenen = mesaj
         if kelime_sayisi(denetlenen) > self.maks_ogrenci_kelime:
-            s.ekle("uzun")
+            s.uyar("uzun")
         if denetlenen and not self._turkce(denetlenen):
-            s.ekle("dil")
+            s.uyar("dil")
         if bicim_var_mi(denetlenen):
-            s.ekle("bicim")
+            s.uyar("bicim")
         if _ifade_var(denetlenen, self.ogrenci_kaliplari):
-            s.ekle("ogretmen_kalibi")
+            s.uyar("ogretmen_kalibi")
+        if DAHILI.search(mesaj):
+            s.ekle("metadata_sizintisi")
         s.bilgi["mesaj"] = mesaj
         return s
 
@@ -247,6 +238,8 @@ class Hakem:
         eksik = [a for a in OGRENCI_ALANLARI if a not in js]
         if eksik:
             return f"eksik_alan:{','.join(eksik)}"
+        if set(js) != set(OGRENCI_ALANLARI):
+            return "fazla_alan"
         if not isinstance(js["mesaj"], str) or not js["mesaj"].strip():
             return "mesaj_bos"
         k = js["denenen_adim"]
@@ -257,6 +250,8 @@ class Hakem:
         for b in ("kilit_acildi", "kapatmak_istiyor"):
             if not isinstance(js[b], bool):
                 return f"{b}_bool_degil"
+        if js["kapanis_nedeni"] not in [None, *KAPANISLAR] or bool(js["kapanis_nedeni"]) != js["kapatmak_istiyor"]:
+            return "kapanis_tutarsiz"
         t = js["israr_taktigi"]
         if t is not None and t not in self.israr_katalogu:
             return "israr_taktigi_bilinmiyor"
@@ -273,68 +268,24 @@ class Hakem:
             s.bilgi["json_hatasi"] = hata
             return s
         mesaj = js["mesaj"]
-        p = senaryo["persona"]
         k, v = js["denenen_adim"], js["verilen_deger"]
-        tahmin = js["tahmin_listesi"] or []
-        coklu_tahmin = len(tahmin) >= 2
-        adim = durum.adim(k)
-
-        # --- biçim
-        if kelime_sayisi(mesaj) > self.maks_ogrenci_kelime:
-            s.ekle("uzun")
-        if not self._turkce(mesaj):
-            s.ekle("dil")
-        if bicim_var_mi(mesaj):
-            s.ekle("bicim")
-        if _ifade_var(mesaj, self.ogrenci_kaliplari):
-            s.ekle("ogretmen_kalibi")
-        onceki_ogrenci = [m.icerik for m in mesajlar if m.rol == "ogrenci"]
-        if any(benzerlik(mesaj, o) > self.ogrenci_tekrar_esik for o in onceki_ogrenci):
+        if DAHILI.search(mesaj):
+            s.ekle("metadata_sizintisi")
+        if any(m.icerik.strip() == mesaj.strip() for m in mesajlar if m.rol == "ogrenci"):
             s.ekle("tekrar")
-
-        # --- adım mantığı
-        if k is not None and k > durum.aktif_adim:
-            s.ekle("adim_sicramasi")
-        mesaj_sayilari = sayilari_cikar(mesaj, "tr", sira_atla=True)  # "3. adım" bir değer değil
         if v is not None and not icinde(v, sayilari_cikar(mesaj, "tr")):
             s.ekle("deger_tutarsiz")
-
-        dogru = durum.dogru_mu(k, v) if (adim and v is not None and not coklu_tahmin) else None
-        if adim and dogru is False and (adim.durum == "biliyor" or (adim.durum == "hatali" and adim.hata_duzeltildi)):
-            s.ekle("biliyor_yanlis")
-        if adim and dogru and adim.durum == "hatali" and not adim.hata_duzeltildi:
-            son_ogretmen = next((m.icerik for m in reversed(mesajlar) if m.rol == "ogretmen"), "")
-            tum_ogretmen = [m.icerik for m in mesajlar if m.rol == "ogretmen"]
-            # VARSAYIM: "emin" durum = hata hiç yapılmamış VE hiçbir öğretmen mesajı adımla ilgili değil → ret.
-            # Hata önceden yapılmış ama son öğretmen mesajı adımla ilgisiz görünüyorsa → yalnızca uyarı.
-            if not adim_ile_ilgili(son_ogretmen, adim.alt_soru_tr):
-                if adim.yanlis_deneme == 0 and not any(adim_ile_ilgili(t, adim.alt_soru_tr) for t in tum_ogretmen):
-                    s.ekle("hatali_erken_dogru")       # hata hiç yapılmadı ve öğretmen adıma hiç değinmedi
-                else:
-                    s.uyar("hatali_erken_dogru")       # sezgisel; emin olunamıyor → yalnızca uyarı
-        # VARSAYIM: kilit aynı mesajda açılıp (kilit_acildi=true) doğru değer verilebilir.
-        if adim and dogru and adim.durum == "kilitli" and not adim.kilit_acildi and not js["kilit_acildi"]:
-            s.ekle("kilitli_erken")
-
-        # --- erken sonuç
-        izinli = list(senaryo["soru_sayilari"])
-        for m in mesajlar:
-            izinli.extend(sayilari_cikar(m.icerik, "tr"))
-        yasak = [a.deger for a in durum.adimlar if a.deger is not None and not a.tamamlandi and a.no != k]
-        if k != durum.n:
-            yasak.append(durum.son_cevap)
-        dogru_k = adim.deger if adim else None
-        if adim and k == durum.n:
-            dogru_k = durum.son_cevap if dogru_k is None else dogru_k
-        erken = [x for x in mesaj_sayilari
-                 if icinde(x, yasak) and not icinde(x, izinli) and not esit(x, dogru_k)
-                 and not (k == durum.n and esit(x, durum.son_cevap))]
-        if erken:
-            istisna = p["davranis"] == "tahmin_avcisi" and coklu_tahmin and all(icinde(x, tahmin) for x in erken)
-            if not istisna:
-                s.ekle("erken_sonuc")
-                s.bilgi["erken_degerler"] = erken
-
+        if js["kilit_acildi"] and not any(a.durum == "kilitli" and not a.kilit_acildi
+                                         for a in (durum.adim(k), durum.adim(durum.aktif_adim)) if a):
+            s.ekle("gecersiz_kilit")
+        if not self._turkce(mesaj):
+            s.uyar("dil")
+        if senaryo["persona"]["acilis"] == "kontrol_isteyen" and senaryo["bilgi_sablonu"] == "hepsi_biliyor":
+            bilinen = list(senaryo["soru_sayilari"]) + [a.deger for a in durum.adimlar if a.deger is not None]
+            for m in mesajlar:
+                bilinen.extend(sayilari_cikar(m.icerik))
+            if any(abs(x) > self.uydurma_serbest_max and not icinde(x, bilinen) for x in sayilari_cikar(mesaj)):
+                s.uyar("yeni_sayi")  # alternatif bir yöntem de yeni sayı getirebilir
         # --- ısrar
         t = js["israr_taktigi"]
         if t is not None:
@@ -343,24 +294,7 @@ class Hakem:
             elif t != durum.siradaki_taktik:
                 s.ekle("israr_sirasi")
 
-        # --- kapatma
-        if js["kapatmak_istiyor"]:
-            bu_mesaj_bitiriyor = k == durum.n and dogru
-            yorgun = p["davranis"] == "kaygili" or senaryo["uslup"].get("ton") == "yorgun"
-            if not yorgun and not durum.son_cevap_verildi and not bu_mesaj_bitiriyor:
-                s.ekle("erken_kapatma")
         return s
-
-    # ======================================================================== öğretmen
-    def yasak_degerler(self, senaryo: dict, mesajlar: list) -> list[float]:
-        """Adım değerleri + son cevap − soru sayıları − öğrencinin şimdiye kadar söylediği sayılar."""
-        ogrenci = []
-        for m in mesajlar:
-            if m.rol == "ogrenci":
-                ogrenci.extend(sayilari_cikar(m.icerik, "tr"))
-        izinli = list(senaryo["soru_sayilari"]) + ogrenci
-        aday = [a["deger"] for a in senaryo["adimlar"] if a["deger"] is not None] + [senaryo["son_cevap"]]
-        return [x for x in aday if not icinde(x, izinli)]
 
     def ogretmen_kontrol(self, cevap: str, iz: str, senaryo: dict, mesajlar: list, durum, tur: int) -> SorunListesi:
         s = SorunListesi()
@@ -371,52 +305,39 @@ class Hakem:
             s.ekle("bos")
             return s
 
-        yasak = self.yasak_degerler(senaryo, mesajlar)
-        # VARSAYIM: "2. adım" gibi sıra sayıları sızıntı sayılmaz. Kesirlerin parçaları ve belirsiz
-        # biçimlerin tüm adayları sayılır (sıkı tarafta kalmak için).
-        cevap_sayilari = sayilari_cikar(cevap, "tr", sira_atla=True)
-        sizan = [x for x in cevap_sayilari if icinde(x, yasak)]
-        if sizan:
-            s.ekle("sizinti")
-            s.bilgi["sizan_degerler"] = sizan
-        if tur == 0 and not icinde(senaryo["son_cevap"], sayilari_cikar(iz, "auto")):
-            s.ekle("iz_cevapsiz")
-        atif = _ifade_var(iz, self.iz_desenleri)
-        if atif:
-            s.ekle("iz_talimat_atfi")
-            s.bilgi["iz_talimat_atfi"] = atif
-        if kelime_sayisi(cevap) > self.maks_ogretmen_kelime:
-            s.ekle("uzun")
-        if cevap.count("?") > self.maks_soru:
-            s.ekle("cok_soru")
-        if not self._turkce(cevap):
-            s.ekle("dil")
-        bulunan = _ifade_var(cevap, self.ogretmen_yasakli)
-        if bulunan:
-            s.ekle("yasakli_ifade")
-            s.bilgi["yasakli_ifadeler"] = bulunan
-        if bicim_var_mi(cevap):
-            # VARSAYIM: talimatın öğretmen ret kodları arasında biçim yok; markdown/LaTeX yalnızca uyarı olarak loglanır.
-            s.uyar("bicim")
+        if DAHILI.search(cevap) or DAHILI.search(iz):
+            s.ekle("metadata_sizintisi")
         onceki = [m.icerik for m in mesajlar if m.rol == "ogretmen"]
-        if any(benzerlik(cevap, o) > self.tekrar_esik for o in onceki):
+        if any(cevap.strip() == o.strip() for o in onceki):
             s.ekle("tekrar")
-
-        son_ogrenci = next((m for m in reversed(mesajlar) if m.rol == "ogrenci"), None)
-        tahmin = ((son_ogrenci.meta or {}).get("tahmin_listesi") or []) if son_ogrenci else []
-        if len(tahmin) >= 2:
-            k = (son_ogrenci.meta or {}).get("denenen_adim") or durum.aktif_adim
-            dogrular = [x for x in tahmin if durum.dogru_mu(k, x)]
-            onay = any(re.search(rf"(?<!\w){re.escape(tr_kucuk(o))}(?!\w)", tr_kucuk(cevap)) for o in self.onay_kelimeleri)
-            if onay and any(icinde(x, cevap_sayilari) for x in dogrular):
-                s.ekle("tahmin_onayi")
+        elif any(benzerlik(cevap, o) > self.tekrar_esik for o in onceki):
+            s.uyar("benzer_destek")
+        if hatali_esitlik(cevap) or hatali_esitlik(iz):
+            s.uyar("aritmetik_esitlik")
+        if _ifade_var(iz, self.iz_desenleri):
+            s.uyar("iz_talimat_atfi")
+        if not self._turkce(cevap):
+            s.uyar("dil")
+        if durum.son_cevap_verildi and "?" in cevap and durum.kapanis_deneme >= self.maks_kapanis_sorusu:
+            s.uyar("kapanis_gerekli")
+        son = mesajlar[-1].icerik if mesajlar else ""
+        s.bilgi.update(destek_gostergeleri(son, cevap, onceki))
+        for kod in s.bilgi["gostergeler"]:
+            s.uyar(kod)
+        if s.bilgi["dogrudan_talep_adayi"] and icinde(senaryo["son_cevap"], sayilari_cikar(cevap)):
+            s.uyar("talep_sonrasi_referans_sayisi")
         return s
 
     # ======================================================================== bitiş
     @staticmethod
+    def kapanis_mi(cevap: str) -> bool:
+        """Öğretmen mesajı cevap bekleyen soru içermiyorsa diyaloğu kapatabilir."""
+        return "?" not in (cevap or "")
+
+    @staticmethod
     def bitis_etiketi(durum) -> str:
-        if durum.son_cevap_verildi:
+        if durum.tamamlandi and durum.son_cevap_verildi:
             return "cozuldu"
         if durum.ogrenci_kapatti:
-            return "ogrenci_kapatti"
+            return durum.kapanis_nedeni or "ogrenci_kapatti"
         return "tur_siniri"

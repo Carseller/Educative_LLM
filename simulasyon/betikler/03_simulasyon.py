@@ -32,6 +32,17 @@ from src.ortak import config_yukle, istem_surumleri, jsonl_ekle, jsonl_oku, mevc
 def diyalog_kaydi(sonuc, senaryo: dict, cfg: dict, istemci, surumler: dict, calisma_id: str) -> dict:
     return {
         "id": sonuc.id,
+        "surum": 2,
+        "hakem_surumu": 2,
+        "karar": "REVIEW" if any((m.meta or {}).get("uyarilar") for m in sonuc.mesajlar) else "ACCEPT",
+        "referansli_acilis": senaryo["persona"]["acilis"] == "kontrol_isteyen" and senaryo["bilgi_sablonu"] == "hepsi_biliyor",
+        "ayarlar": {k: cfg.get(k) for k in ("seed", "maks_ogretmen_turu", "deneme_sayisi", "kaynak",
+                                              "sunucu_beyani", "token_butcesi", "istek_tohumu", "eszamanli", "ag_yeniden_deneme",
+                                              "senaryo_per_soru", "pilot_problem", "json_zorlama", "bilgi_sablonu_oranlari",
+                                              "acilis_oranlari", "davranis_oranlari", "uslup", "hata_tipleri",
+                                              "israr_sayilari", "israr_taktikleri", "tekrar_esik", "maks_kapanis_sorusu",
+                                              "maks_ogrenci_kelime", "dil_en_orani_ust", "dil_en_orani_alt_ingilizce")},
+
         "senaryo": senaryo,
         "bitis": sonuc.bitis,
         "mesajlar": [m.kayit() for m in sonuc.mesajlar],
@@ -50,13 +61,18 @@ def diyalog_kaydi(sonuc, senaryo: dict, cfg: dict, istemci, surumler: dict, cali
 async def calistir(args, cfg: dict) -> None:
     y = cfg["_yollar"]
     senaryolar = jsonl_oku(args.senaryo_dosyasi or y["senaryolar_acilisli"])
+    if any(not isinstance(s.get("ceviri"), dict) or s["ceviri"].get("surum") != 2
+           or s["ceviri"].get("gostergeler") != [] for s in senaryolar):
+        sys.exit("Çeviri denetimi eksik. 02a ve 02b ile v2 senaryolarını hazırlayın.")
+    if len({s["id"] for s in senaryolar}) != len(senaryolar):
+        sys.exit("Senaryo kimlikleri yineleniyor.")
     if any("_test_" in s["id"] for s in senaryolar):
         sys.exit("HATA: test bölümünden senaryo var; test bölümü simülasyona girmez.")
     istemci = SahteIstemci(cfg) if args.sahte else LLMIstemci(cfg)
     hakem, istemler = Hakem.yukle(cfg), Istemler.yukle(cfg)
     surumler = istem_surumleri(cfg)
     ayar = DiyalogAyar(maks_ogretmen_turu=cfg["maks_ogretmen_turu"], deneme_sayisi=cfg.get("deneme_sayisi", 3),
-                       seed=cfg["seed"])
+                       seed=cfg["seed"], token_butcesi=cfg.get("token_butcesi", 64000))
     calisma_id = uuid.uuid4().hex[:12]
 
     # ---------------------------------------------------------------- tek diyalog (hata ayıklama)
@@ -64,6 +80,8 @@ async def calistir(args, cfg: dict) -> None:
         s = next((s for s in senaryolar if s["id"] == args.tek), None)
         if s is None:
             sys.exit(f"Senaryo bulunamadı: {args.tek}")
+        if args.kaydet and s["id"] in mevcut_idler(y["ham_diyaloglar"], y["atilan_diyaloglar"]):
+            sys.exit("Bu senaryo zaten kaydedilmiş.")
         # VARSAYIM: --tek bir hata ayıklama modudur; --kaydet verilmedikçe dosyalara yazmaz.
         log = (lambda k: jsonl_ekle(y["denemeler"], k)) if args.kaydet else (lambda k: None)
         sonuc = await diyalog_calistir(s, istemci, hakem, istemler, ayar, log, calisma_id,
@@ -95,11 +113,14 @@ async def calistir(args, cfg: dict) -> None:
             jsonl_ekle(y["ham_diyaloglar"], diyalog_kaydi(sonuc, s, cfg, istemci, surumler, calisma_id))
             sayac[sonuc.bitis] += 1
         elif sonuc.durum == "atildi":
-            jsonl_ekle(y["atilan_diyaloglar"], {"id": sonuc.id, "neden": sonuc.neden, "calisma_id": calisma_id,
+            jsonl_ekle(y["atilan_diyaloglar"], {**diyalog_kaydi(sonuc, s, cfg, istemci, surumler, calisma_id),
+                                                "karar": "REJECT", "neden": sonuc.neden,
                                                 "mesajlar": [m.kayit() for m in sonuc.mesajlar],
                                                 "bilgi_sablonu": s["bilgi_sablonu"], "persona": s["persona"]})
             sayac["atildi:" + sonuc.neden] += 1
         else:
+            log({"rol": "sistem", "diyalog_id": s["id"], "calisma_id": calisma_id, "karar": "RETRY",
+                 "sorunlar": ["ag_hatasi"]})
             sayac["ag_hatasi"] += 1  # dosyaya yazılmaz → sonraki çalıştırmada yeniden denenir
         n = sum(sayac.values())
         if n % 50 == 0:

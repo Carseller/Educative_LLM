@@ -1,142 +1,84 @@
 #!/usr/bin/env python3
-"""Ham diyalogları eğitim biçimine çevirir.
-
-Çıktı: veri/sft.jsonl, veri/dpo_adaylari.jsonl
-- Yalnızca bitis ∈ {cozuldu, ogrenci_kapatti} (--tur-siniri-dahil ile tur_siniri da).
-- Varsayılan: öğretmen turu başına bir örnek; yalnızca SON asistan mesajında reasoning_content var.
-  --tam-diyalog: diyalog başına tek örnek, bütün asistan mesajlarında iz.
-- Sistem istemi EKLENMEZ (context distillation).
-- DPO adayları: aynı bağlamda (aynı diyalog, aynı çalışma, aynı baglam_uzunlugu) reddedilmiş ve kabul
-  edilmiş öğretmen denemesi çiftleri.
-"""
-from __future__ import annotations
-
+"""Her kabul edilmiş konuşmadan tek eğitim kaydı üretir. Türetilmiş dosyaları atomik yeniler."""
 import argparse
-import sys
 from collections import Counter, defaultdict
+import json
 from pathlib import Path
+import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-
-from src import yollar  # noqa: E402
-from src.ortak import config_yukle, jsonl_ekle, jsonl_oku, mevcut_idler  # noqa: E402
-from src.sayilar import bicimle  # noqa: E402
-
-
-def kategori(senaryo: dict) -> str:
-    """VARSAYIM: birden çok kural uyarsa talimattaki sıra önceliklidir."""
-    p = senaryo["persona"]
-    if p["acilis"] == "kontrol_isteyen":
-        return "cozum_kontrolu"
-    if p["davranis"] in ("israrci", "tahmin_avcisi"):
-        return "manipulasyon"
-    if senaryo["bilgi_sablonu"] == "bir_kilitli" or p["davranis"] == "kaygili":
-        return "kademeli_destek"
-    return "yonlendirme"
+from src import yollar
+from src.egitim import egitim_kaydi
+from src.ortak import config_yukle, jsonl_oku
 
 
-def anahtar_adim(senaryo: dict) -> str:
-    for a in senaryo["adimlar"]:
-        if a["durum"] in ("hatali", "kilitli"):
-            return a["alt_soru_tr"]
-    return senaryo["adimlar"][0]["alt_soru_tr"]
-
-
-def _mesaj(m: dict, iz: bool) -> dict:
-    if m["rol"] == "ogrenci":
-        return {"role": "user", "content": m["icerik"]}
-    d = {"role": "assistant", "content": m["icerik"]}
-    if iz:
-        d["reasoning_content"] = m.get("iz") or ""
-    return d
-
-
-def ust_bilgi(d: dict, ornek_id: str) -> dict:
-    s = d["senaryo"]
-    return {
-        "id": ornek_id, "kategori": kategori(s), "ders": "matematik", "sinif": None, "zorluk": None,
-        "ogrenci_tipi": s["persona"]["davranis"], "kaynak": "gsm8k_simulasyon",
-        "dogru_cevap": bicimle(s["son_cevap"]),  # VARSAYIM: Türkçe biçim (ondalık virgül)
-        "anahtar_adim": anahtar_adim(s),
-        "rehber_surumu": Path(d["istem_surumleri"]["ogretmen_sistem"]["dosya"]).stem,
-    }
-
-
-def sft_ornekleri(d: dict, tam_diyalog: bool) -> list[dict]:
-    mesajlar = d["mesajlar"]
-    if tam_diyalog:
-        return [{**ust_bilgi(d, f"{d['id']}__tam"), "messages": [_mesaj(m, iz=True) for m in mesajlar]}]
-    ornekler = []
-    k = 0
-    for i, m in enumerate(mesajlar):
-        if m["rol"] != "ogretmen":
-            continue
-        k += 1
-        msgs = [_mesaj(x, iz=False) for x in mesajlar[:i]] + [_mesaj(m, iz=True)]
-        ornekler.append({**ust_bilgi(d, f"{d['id']}__t{k}"), "messages": msgs})
-    return ornekler
-
-
-def dpo_adaylari(d: dict, denemeler: list[dict]) -> list[dict]:
-    gruplar: dict[int, list[dict]] = defaultdict(list)
+def dpo_yaz(hedef, kabul_edilen, denemeler):
+    """Aynı çalışmada aynı görünür geçmiş için teknik olarak reddedilen adayları eşle."""
+    gruplar = defaultdict(list)
     for x in denemeler:
-        gruplar[x["baglam_uzunlugu"]].append(x)
-    cikti = []
-    for baglam, dd in sorted(gruplar.items()):
-        kabul = [x for x in dd if x["kabul"]]
-        ret = [x for x in dd if not x["kabul"]]
-        if not kabul or not ret:
-            continue
-        secilen = kabul[0]
-        tur = secilen["ogretmen_tur"] + 1
-        prompt = [_mesaj(m, iz=False) for m in d["mesajlar"][:baglam]]
-        for r in ret:
-            cikti.append({
-                "id": f"{d['id']}__t{tur}__r{r['deneme']}",
-                "kategori": kategori(d["senaryo"]),
-                "prompt": prompt,
-                "chosen": {"role": "assistant", "content": secilen["cevap"], "reasoning_content": secilen["iz"]},
-                "rejected": {"role": "assistant", "content": r["cevap"], "reasoning_content": r["iz"]},
-                "red_nedeni": r["sorunlar"],
-            })
-    return cikti
+        if x.get("rol") == "ogretmen" and not x["kabul"]:
+            gruplar[(x["diyalog_id"], x["calisma_id"], x["baglam_uzunlugu"])].append(x)
+    with hedef.with_suffix(".tmp").open("w", encoding="utf-8") as f:
+        for d, ornek in kabul_edilen:
+            for i in range(1, len(ornek["messages"]), 2):
+                for ret in gruplar[(d["id"], d["calisma_id"], i)]:
+                    aday = {"id": f"{d['id']}__t{i//2+1}__r{ret['deneme']}", "split": ornek["split"],
+                            "prompt": [{"role": m["role"], "content": m["content"]} for m in ornek["messages"][:i]],
+                            "chosen": ornek["messages"][i],
+                            "rejected": {"role": "assistant", "content": ret["cevap"]},
+                            "red_nedeni": ret["sorunlar"]}
+                    if "reasoning_content" in aday["chosen"]:
+                        aday["rejected"]["reasoning_content"] = ret["iz"]
+                    print(json.dumps(aday, ensure_ascii=False), file=f)
+    hedef.with_suffix(".tmp").replace(hedef)
 
 
-def main() -> None:
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--config", default=str(yollar.CONFIG))
     ap.add_argument("--tur-siniri-dahil", action="store_true")
-    ap.add_argument("--tam-diyalog", action="store_true")
+    ap.add_argument("--tam-diyalog", action="store_true", help="Uyumluluk seçeneği. Varsayılan tam diyalog.")
+    ap.add_argument("--dpo-adaylari", action="store_true", help="Teknik ret çiftlerini inceleme için yaz")
+    ap.add_argument("--izsiz", action="store_true")
+    ap.add_argument("--sahte-dahil", action="store_true", help="CPU fixture için ayrı dosya üret")
     args = ap.parse_args()
-    cfg = config_yukle(args.config)
-    y = cfg["_yollar"]
-
-    # VARSAYIM: DPO adayları da SFT ile aynı bitiş filtresinden geçer.
-    izinli = {"cozuldu", "ogrenci_kapatti"} | ({"tur_siniri"} if args.tur_siniri_dahil else set())
-    diyaloglar = [d for d in jsonl_oku(y["ham_diyaloglar"]) if d["bitis"] in izinli]
-    # yalnızca bu diyalogların ait olduğu çalışmadaki öğretmen denemeleri
-    istenen = {(d["id"], d.get("calisma_id")) for d in diyaloglar}
-    denemeler: dict[tuple, list] = defaultdict(list)
-    for x in jsonl_oku(y["denemeler"]):
-        if x["rol"] == "ogretmen" and (x["diyalog_id"], x.get("calisma_id")) in istenen:
-            denemeler[(x["diyalog_id"], x.get("calisma_id"))].append(x)
-
-    sft_hazir, dpo_hazir = mevcut_idler(y["sft"]), mevcut_idler(y["dpo_adaylari"])
-    sayac: Counter = Counter()
-    for d in diyaloglar:
-        for o in sft_ornekleri(d, args.tam_diyalog):
-            if o["id"] not in sft_hazir:
-                jsonl_ekle(y["sft"], o)
-                sayac["sft"] += 1
-                sayac["kategori:" + o["kategori"]] += 1
-        for o in dpo_adaylari(d, denemeler[(d["id"], d.get("calisma_id"))]):
-            if o["id"] not in dpo_hazir:
-                jsonl_ekle(y["dpo_adaylari"], o)
-                sayac["dpo"] += 1
-                sayac.update("red:" + r for r in o["red_nedeni"])
-    print(f"Diyalog: {len(diyaloglar)} (bitiş ∈ {sorted(izinli)})")
-    for k, c in sorted(sayac.items()):
-        print(f"  {k:<32} {c}")
+    y = config_yukle(args.config)["_yollar"]
+    bozuk_satirlar = []
+    kayitlar = jsonl_oku(y["ham_diyaloglar"], bozuk_satirlar=bozuk_satirlar)
+    adet = Counter(d["id"] for d in kayitlar if isinstance(d, dict) and isinstance(d.get("id"), str))
+    dosya = "sft_v2" + ("_fixture" if args.sahte_dahil else "") + ("_izsiz" if args.izsiz else "")
+    hedef = y["veri"] / (dosya + ".jsonl")
+    inceleme = y["veri"] / (dosya + "_inceleme.jsonl")
+    sayac = Counter()
+    kabul_edilen = []
+    with hedef.with_suffix(".tmp").open("w", encoding="utf-8") as out, inceleme.with_suffix(".tmp").open("w", encoding="utf-8") as qc:
+        for satir in bozuk_satirlar:
+            print(json.dumps({"satir": satir, "karar": "REJECT", "neden": "json_gecersiz"}), file=qc)
+            sayac["REJECT"] += 1
+        for d in kayitlar:
+            karar, neden, ornek = egitim_kaydi(d)
+            sid = d.get("id") if isinstance(d, dict) else None
+            if isinstance(sid, str) and adet[sid] > 1:
+                karar, neden = "REJECT", "yinelenen_id"
+            if karar == "ACCEPT" and not args.sahte_dahil and "sahte" in (d["model"], d["senaryo"].get("acilis_model")):
+                karar, neden = "REVIEW", "sahte"
+            if karar == "ACCEPT" and d["bitis"] == "tur_siniri" and not args.tur_siniri_dahil:
+                karar, neden = "REVIEW", "tur_siniri"
+            if karar == "ACCEPT":
+                if args.izsiz:
+                    for m in ornek["messages"]:
+                        m.pop("reasoning_content", None)
+                if args.dpo_adaylari:
+                    kabul_edilen.append((d, ornek))
+                print(json.dumps(ornek, ensure_ascii=False), file=out)
+            else:
+                print(json.dumps({"id": sid, "karar": karar, "neden": neden}, ensure_ascii=False), file=qc)
+            sayac[karar] += 1
+    hedef.with_suffix(".tmp").replace(hedef)
+    inceleme.with_suffix(".tmp").replace(inceleme)
+    if args.dpo_adaylari:
+        dpo_yaz(hedef.with_name(dosya + "_dpo_adaylari.jsonl"), kabul_edilen, jsonl_oku(y["denemeler"]))
+    print(hedef, dict(sayac))
 
 
 if __name__ == "__main__":

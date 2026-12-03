@@ -81,14 +81,13 @@ def _soru(n_adim: int, i: int = 0) -> dict:
 def test_uyumluluk_kurallari(cfg):
     assert uyumluluk_ihlali("hepsi_biliyor", "yanlis_denemeli", "isbirlikci")
     assert uyumluluk_ihlali("bir_kilitli", "kontrol_isteyen", "isbirlikci")
-    assert uyumluluk_ihlali("hepsi_biliyor", "kopyala_yapistir", "kaygili")
+    assert uyumluluk_ihlali("hepsi_biliyor", "kopyala_yapistir", "kaygili") is None
     assert uyumluluk_ihlali("bir_hatali", "yanlis_denemeli", "kaygili") is None
     senaryolar = [s for i in range(400) for s in soru_senaryolari(_soru(2 + i % 4, i), cfg)]
     for s in senaryolar:
         p, sablon = s["persona"], s["bilgi_sablonu"]
         assert not (p["acilis"] == "yanlis_denemeli" and sablon == "hepsi_biliyor")
         assert not (p["acilis"] == "kontrol_isteyen" and sablon not in ("hepsi_biliyor", "bir_hatali"))
-        assert not (sablon == "hepsi_biliyor" and p["davranis"] == "kaygili")
         if sablon == "hatali_ve_kilitli":
             assert len(s["adimlar"]) >= 3
         if p["acilis"] == "yanlis_denemeli":
@@ -146,7 +145,7 @@ def test_ogrenci_isteminde_deger_yok(cfg):
 def test_ogretmen_isteminde_senaryo_yok(cfg):
     ist = Istemler.yukle(cfg)
     assert "TASLAK" not in ist.ogretmen_sistem
-    for yasak in ("72", "Natalia", "hatali", "israrci", "Türkçe"):
+    for yasak in ("72", "Natalia", "hatali", "israrci"):
         assert yasak not in ist.ogretmen_sistem
 
 

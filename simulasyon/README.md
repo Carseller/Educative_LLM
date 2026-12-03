@@ -1,3 +1,10 @@
+# Adaptif bilişsel destek simülasyonu
+
+Güncel üretim yolu, model ve kaynak denetimi, CPU test sonuçları, H100 komutları ve inceleme ölçütleri [Türkçe revizyon ve kullanım kılavuzunda](REVIZYON.md) yer alır. Varsayılan pilot 75 temel problem kullanır. Çıktılar `veri_v2/` ve `loglar_v2/` altındadır.
+
+<details>
+<summary>Önceki sürümün kurulum notları, üretim talimatları ve tarihsel ölçümleri</summary>
+
 # Öğretmen–Öğrenci Simülasyonu
 
 GSM8K (EN) + GSM8K-TR socratic sorularından, aynı LLM'in öğretmen (düşünme açık) ve öğrenci (düşünme
@@ -55,6 +62,7 @@ vllm serve Qwen/Qwen3.8-27B \
 | 3 | `betikler/03_simulasyon.py` | ✔ | senaryolar_acilisli → `veri/ham_diyaloglar.jsonl`, `veri/atilan_diyaloglar.jsonl`, `loglar/denemeler.jsonl` |
 | 4 | `betikler/04_pilot_rapor.py` | – | → ekran + `loglar/pilot_rapor.md` |
 | 5 | `betikler/05_egitim_formatina_cevir.py` | – | ham_diyaloglar + denemeler → `veri/sft.jsonl`, `veri/dpo_adaylari.jsonl` |
+| 6 | `betikler/06_yarim_diyaloglari_ayikla.py` | – | ham_diyaloglar → arşiv; soruyla biten `cozuldu` diyaloglarını ayıklar |
 
 ```bash
 PY=betikler/.venv/bin/python
@@ -66,6 +74,7 @@ $PY betikler/03_simulasyon.py --tek gsm8k_train_1__s0 --ayrintili   # tek diyalo
 $PY betikler/03_simulasyon.py --limit 200
 $PY betikler/04_pilot_rapor.py
 $PY betikler/05_egitim_formatina_cevir.py            # --tam-diyalog, --tur-siniri-dahil
+$PY betikler/06_yarim_diyaloglari_ayikla.py          # önce kuru çalıştırma; --uygula ile ayıkla
 ```
 
 GPU olmadan bütün boru hattı `--sahte` bayrağıyla (02b, 03) uçtan uca çalışır. Sahte istemci kural
@@ -150,6 +159,14 @@ Kalan sapma 2 adımlı sorulardan (%26) geliyor: bu sorularda `hatali_ve_kilitli
   (`1.250` → 1250 ve 1,25) yasak değerlerle karşılaştırılır. Küçük adım değerleri (ör. 2) yanlış
   pozitif üretebilir; `04` raporundaki `sizinti` oranını izleyin.
 - Değeri bilinmeyen (etiketsiz) adımlar doğrulanamaz: öğrenci denediğini bildirince tamamlanmış sayılır.
+- `uydurma_sayi` yalnızca `kontrol_isteyen` + `hepsi_biliyor` için çalışır. Çözümde olmayan sayılar
+  reddedilir, ancak `uydurma_sayi_serbest_max` (varsayılan 10) altındaki tam sayılar serbesttir;
+  aksi hâlde "2 ile çarptım" gibi meşru ifadeler reddedilirdi. Bunun bedeli, uydurulmuş küçük bir
+  sayının geçmesidir. Kural ayrıca doğru sayının yanlış anlamla eşleşmesini ("6 yılan" yerine
+  "6 kuş") yakalamaz; bu, kodla çözülemeyen kabul edilmiş bir sınırdır.
+- Öğretmen son cevaptan sonra en fazla `maks_kapanis_sorusu` tur soru sorabilir. Sonraki turlarda
+  `?` içeren mesaj `kapanis_gerekli` ile reddedilir. Böylece soruyla biten turlar `cozuldu` değil,
+  `tur_siniri` sayılır.
 - Öğretmen cevabındaki markdown/LaTeX ret nedeni değil, yalnızca uyarı (talimatın öğretmen kod listesinde yok).
 - Sahte istemci gerçek model davranışını temsil etmez; yalnızca boru hattını ve hakem yollarını sınar.
 
@@ -172,11 +189,14 @@ Kodda `# VARSAYIM:` olarak işaretli olanlar:
 | `src/hakem.py` | Kilit aynı mesajda açılıp doğru değer verilebilir. |
 | `src/hakem.py` | "2. adım" gibi sıra sayıları sızıntı/erken sonuç sayılmaz. |
 | `src/hakem.py` | Öğretmen cevabındaki markdown/LaTeX yalnızca uyarıdır. |
+| `src/hakem.py` | `kontrol_isteyen` + `hepsi_biliyor` öğrencisinde çözüm dışı sayı `uydurma_sayi` ret nedenidir; `uydurma_sayi_serbest_max` altındaki tam sayılar serbesttir. |
+| `src/hakem.py` | Son cevaptan sonra `maks_kapanis_sorusu` turdan fazla soru soran öğretmen `kapanis_gerekli` ile reddedilir. |
 | `src/durum.py` | `yanlis_denemeli`/`kontrol_isteyen` açılışında baştan itibaren doğru değeri geçen `biliyor` adımlar tamamlanır; hatalı adımdaki yanlış değer bir yanlış deneme sayılır; `kontrol_isteyen` + `hepsi_biliyor` + doğru son cevap → tüm adımlar tamam. |
 | `src/durum.py` | Çoklu tahmin (`tahmin_listesi` ≥ 2) bir adımı tamamlamaz. |
 | `src/durum.py` | Değeri bilinmeyen adım, öğrenci onu denediğini bildirince tamamlanır. |
 | `src/durum.py` | Son cevaba eşit değer verildiyse ardından gelen değersiz/özet adımlar da tamamlanır. Son adımda son cevap da doğru kabul edilir. |
 | `src/durum.py` | Kilit, denenen adım kilitliyse onda, değilse aktif adımda açılır. |
+| `src/durum.py` | Son cevaptan sonra öğretmen soru sorarsa `kapanis_deneme` artar; öğrenci kapattıysa öğretmenin mesajı her durumda kapanıştır. |
 | `src/diyalog.py` | Son cevap ya da kapatma son turda gelirse öğretmenin kapanış turu `maks_ogretmen_turu` dışında sayılır. |
 | `src/diyalog.py` | Tur sınırında son öğretmen mesajına öğrenci cevabı üretilmez. |
 | `03` | `--tek` hata ayıklama modudur; `--kaydet` verilmedikçe dosyalara yazmaz. |
@@ -193,3 +213,5 @@ Talimatta olmayan ek tasarım kararları:
 - Persona/hata tipi açıklama metinleri koddan ayrı, `istemler/ogrenci_tanimlar_v1.yaml`'da; hash'i
   `istem_surumleri`'ne girer.
 - `sft.jsonl` anahtar sırası talimattaki örnekle aynı; asistan mesajında `content` önce, `reasoning_content` sonra.
+
+</details>

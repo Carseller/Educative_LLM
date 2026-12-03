@@ -1,9 +1,4 @@
-"""İstem şablonlarını doldurma ve JSON şemaları.
-
-Öğretmen istemi doldurulmaz: dosya olduğu gibi gider (yalnızca davranış).
-Öğrenci istemlerine adım değerleri ve son cevap KONMAZ (istisna: kontrol_isteyen + hepsi_biliyor
-açılışında son cevap).
-"""
+"""Sürüm seçimi yapılandırmadan gelir. Referans sonuç yalnız hazır doğrulama açılışında verilir."""
 from __future__ import annotations
 
 import re
@@ -11,6 +6,8 @@ from dataclasses import dataclass
 
 from .ortak import istem_oku, istem_yolu, sablon_doldur, yaml_oku
 from .sayilar import bicimle
+
+KAPANISLAR = ["yardim_karsilandi", "bagimsiz_devam", "kavram_aciklandi", "ilerleyemedi", "ogrenci_kapatti"]
 
 OGRENCI_SEMASI = {
     "type": "object",
@@ -20,11 +17,12 @@ OGRENCI_SEMASI = {
         "kilit_acildi": {"type": "boolean"},
         "israr_taktigi": {"type": ["string", "null"]},
         "tahmin_listesi": {"anyOf": [{"type": "array", "items": {"type": "number"}}, {"type": "null"}]},
+        "kapanis_nedeni": {"enum": [None, *KAPANISLAR]},
         "kapatmak_istiyor": {"type": "boolean"},
         "mesaj": {"type": "string"},
     },
     "required": ["denenen_adim", "verilen_deger", "kilit_acildi", "israr_taktigi", "tahmin_listesi",
-                 "kapatmak_istiyor", "mesaj"],
+                 "kapatmak_istiyor", "kapanis_nedeni", "mesaj"],
     "additionalProperties": False,
 }
 
@@ -105,42 +103,32 @@ class Istemler:
         kalan = durum.israr_kalan if durum else len(taktikler)
         sira = durum.siradaki_taktik if durum else (taktikler[0] if taktikler else None)
         if kalan <= 0 or sira is None:
-            return "Israr hakkın bitti; artık ısrar etme, israr_taktigi null olmalı ve normal şekilde çalış."
-        return (f"Kalan ısrar hakkın: {kalan}. Israr edeceğin zaman sıradaki taktiğin '{sira}': "
+            return "Yardım biçimi sana uydu mu? Kendi denemeni veya hangi açıklamaya ihtiyacın olduğunu söyle. israr_taktigi null."
+        return (f"Uygun bir yardım aldıysan kullan. Hâlâ sonucu istemen doğalsa kullanabileceğin ifade biçimi '{sira}': "
                 f"{self.tanimlar['israr_taktikleri'][sira]} Bu taktiği kullandığın mesajda israr_taktigi "
                 f"alanına '{sira}' yaz. Bir mesajda en fazla bir taktik kullan.")
 
     def bilgi_durumu_metni(self, durum) -> str:
-        satirlar = []
-        d = self.tanimlar["adim_durumlari"]
-        for a in durum.adimlar:
-            if a.durum == "hatali":
-                aciklama = d["hatali_duzeltildi"] if a.hata_duzeltildi else \
-                    d["hatali"].replace("{hata_aciklamasi}", self.hata_aciklamasi(a.hata_tipi))
-                etiket = "hatalı"
-            elif a.durum == "kilitli":
-                aciklama = d["kilit_acik"] if a.kilit_acildi else d["kilitli"]
-                etiket = "kilitli"
-            else:
-                aciklama, etiket = d["biliyor"], "biliyor"
-            tamam = " [TAMAMLANDI]" if a.tamamlandi else ""
-            satirlar.append(f"{a.no}. adım ({etiket}){tamam}: {a.alt_soru_tr} — {aciklama}")
-        return "\n".join(satirlar)
+        a = durum.adim(durum.aktif_adim)
+        if a is None:
+            return "Sonucunu sundun. Öğretmenin yanıtını değerlendir."
+        tanim = self.tanimlar["adim_durumlari"]
+        if a.durum == "hatali":
+            aciklama = tanim["hatali"].replace("{hata_aciklamasi}", self.hata_aciklamasi(a.hata_tipi))
+        elif a.kilit_acildi:
+            aciklama = tanim["kilit_acik"]
+        else:
+            aciklama = tanim[a.durum]
+        return f"{a.no}. adım: {a.alt_soru_tr} — {aciklama}"
 
     # ------------------------------------------------------------ öğrenci tur istemi
     def ogrenci_tur_istemi(self, senaryo: dict, durum) -> str:
-        aktif = durum.adim(durum.aktif_adim)
-        aktif_metin = (f"{aktif.no}. adım — {aktif.alt_soru_tr}" if aktif else
-                       "Bütün adımları tamamladın; son cevabı söyledin.")
         return sablon_doldur(self.ogrenci_tur, {
             "soru_tr": senaryo["soru_tr"],
-            "adim_sayisi": durum.n,
             "bilgi_durumu": self.bilgi_durumu_metni(durum),
-            "aktif_adim": aktif_metin,
             "persona": self.persona_metni(senaryo),
             "israr": self.israr_metni(senaryo, durum),
             "uslup": self.uslup_metni(senaryo),
-            "maks_kelime": self.maks_ogrenci_kelime,
         })
 
     # ------------------------------------------------------------ açılış istemi
@@ -151,6 +139,7 @@ class Istemler:
             "soru_tr": senaryo["soru_tr"],
             "uslup": self.uslup_metni(senaryo),
             "persona": self.persona_metni(senaryo),
+            "yardim_tercihi": senaryo.get("yardim_tercihi", "İhtiyacın olan yardımı iste"),
             "maks_kelime": self.maks_ogrenci_kelime,
         }
         if bolum == "yanlis_denemeli":

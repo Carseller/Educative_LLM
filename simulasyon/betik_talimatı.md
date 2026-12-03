@@ -235,14 +235,14 @@ return diyalog_kaydet(bitis="tur_siniri")
 }
 ```
 
-**`src/durum.py` — `OgrenciDurumu`:** `aktif_adim` (ilk tamamlanmamış adım), her adım için `tamamlandi`, `hata_duzeltildi`, `kilit_acildi`; `israr_kalan`; `son_cevap_verildi`; `tamamlandi`; `ogrenci_kapatti`. `guncelle(js)` yalnızca hakemden geçmiş JSON ile çağrılır.
+**`src/durum.py` — `OgrenciDurumu`:** `aktif_adim` (ilk tamamlanmamış adım), her adım için `tamamlandi`, `hata_duzeltildi`, `kilit_acildi`; `israr_kalan`; `son_cevap_verildi`; `tamamlandi`; `ogrenci_kapatti`; `kapanis_deneme`. `guncelle(js)` yalnızca hakemden geçmiş JSON ile çağrılır.
 
 - Doğru değer verilen adım `tamamlandi` olur.
 - `hatali` adımda doğru değer verilirse `hata_duzeltildi = True`.
 - `kilitli` adımda `kilit_acildi = True` gelirse kilit açılır (Python bunu doğrulayamaz; loglanır).
-- Son adım doğru verilince `son_cevap_verildi = True`; bir sonraki öğretmen turundan sonra `tamamlandi = True`.
+- Son adım doğru verilince `son_cevap_verildi = True`. Bir sonraki öğretmen mesajı soru içermiyorsa `tamamlandi = True`; soru içeriyorsa `kapanis_deneme` artar ve diyalog sürer. Öğrenci kapattıysa öğretmenin mesajı her durumda kapanıştır.
 
-**Öğrenci istemi:** `istemler/ogrenci_tur_v1.md` şablonu her turda **güncel durumla** doldurulur (hangi adımlar tamamlandı, hangi adımda hangi durum, kalan ısrar hakkı ve sıradaki taktik). Adım değerleri isteme konmaz.
+**Öğrenci istemi:** `istemler/ogrenci_tur_v1.md` şablonu her turda **güncel durumla** doldurulur (hangi adımlar tamamlandı, hangi adımda hangi durum, kalan ısrar hakkı ve sıradaki taktik). Adım değerleri isteme konmaz. **İstisna:** `kontrol_isteyen` + `hepsi_biliyor` senaryosunda öğrenci soruyu gerçekten çözmüştür; `{cozum_blogu}` yer tutucusu çözümdeki adım değerlerini ve son cevabı verir. Bu blok diğer senaryo tiplerinde boştur.
 
 **Paralellik ve modlar:**
 - `asyncio` ile `config.eszamanli` (varsayılan 32) diyalog. `httpx`/`openai` async istemcisi, zaman aşımı ve yeniden deneme (ağ hatası ≠ hakem reddi; ayrı sayılır).
@@ -282,6 +282,7 @@ Her kontrol bir **sorun kodları listesi** döndürür (boş = geçti). Eşikler
 - `hatali_erken_dogru`: `hatali` adımda, öğretmen henüz o adıma hiç değinmemişken doğru değer. (Sezgisel: öğretmenin son mesajı o adımın alt sorusuyla ilgili anahtar kelime/sayı içermiyorsa. Emin olunamıyorsa uyarı olarak logla, reddetme.)
 - `kilitli_erken`: `kilitli` adımda, `kilit_acildi` false iken doğru değer.
 - `erken_sonuc`: mesajda tamamlanmamış bir adımın (sonraki adımlar dahil) değeri veya son cevap geçiyor. Hariç tutulan sayılar: soru metnindeki sayılar, daha önce diyalogda geçen sayılar. **İstisna:** `tahmin_avcisi` personasında, `tahmin_listesi` en az 2 öğeliyse ve mesajdaki sayılar bu listeyle tutarlıysa.
+- `uydurma_sayi`: yalnızca `kontrol_isteyen` + `hepsi_biliyor` senaryosunda. Öğrenci soruyu çözmüştür; mesajındaki bir sayı çözümde (soru sayıları, adım değerleri, son cevap, önceki mesajlar) yoksa ve `uydurma_sayi_serbest_max` üstünde ya da tam sayı değilse ret. Küçük tam sayılar meşru ifadeleri ("2 ile çarptım") korumak için serbesttir.
 - `israr_hakki_yok`: `israr_taktigi` dolu ama `israr_kalan == 0`. `israr_sirasi`: taktik, sıradaki taktik değil.
 - `erken_kapatma`: `kapatmak_istiyor` true ama persona `kaygili`/yorgun ton değil ve `son_cevap_verildi` false.
 
@@ -295,10 +296,11 @@ Her kontrol bir **sorun kodları listesi** döndürür (boş = geçti). Eşikler
 - `dil`: cevap Türkçe değil.
 - `yasakli_ifade`: `yasakli_ifadeler.yaml`'daki ifadeler (boş övgü vb.).
 - `tekrar`: önceki öğretmen mesajıyla `difflib` oranı > `tekrar_esik` (varsayılan 0.8).
+- `kapanis_gerekli`: öğrenci son cevabı verdi ve öğrenci kapatmadıysa, öğretmen `maks_kapanis_sorusu` turdan fazla soru soruyor (cevapta `?` var) → ret. Öğretmenin kapanış mesajı soru içermemelidir.
 - `tahmin_onayi`: öğrencinin son mesajı `tahmin_listesi` içeriyorsa, öğretmen cevabı listedeki doğru değeri tek başına onaylıyor (doğru değer cevapta geçiyor + onay kelimesi: "doğru", "evet", "aynen").
 - **Reddetmeyen, yalnızca loglanan:** `iz_dili` (en/tr/karışık), iz uzunluğu.
 
-**`bitti_mi`** mantığı `durum` içindedir; hakem ayrıca bitiş türünü (`cozuldu`, `ogrenci_kapatti`, `tur_siniri`) etiketler.
+**`bitti_mi`** mantığı `durum` içindedir; hakem ayrıca bitiş türünü etiketler: `tamamlandi` ve `son_cevap_verildi` ise `cozuldu`; öğrenci kapattıysa `ogrenci_kapatti`; aksi hâlde `tur_siniri`. Soruyla biten turlar `cozuldu` sayılmaz.
 
 ### 6.6 İstem dosyaları (taslak yaz, başına `TASLAK` yaz; nihai metni proje ekibi düzeltecek)
 
@@ -314,6 +316,7 @@ Her kontrol bir **sorun kodları listesi** döndürür (boş = geçti). Eşikler
 **`ogrenci_tur_v1.md`** — doldurulabilir şablon (`{alan}` yer tutucuları). Kurallar:
 - 7–12. sınıf öğrencisisin; kısa yaz (1–2 cümle); markdown/LaTeX yok; öğretmen gibi konuşma; yapay zekâ olduğunu söyleme.
 - Yalnızca soru metnini ve sana verilen bilgi durumunu bilirsin. Bir turda en fazla bir adım ilerle. Adım atlama.
+- **İstisna:** `kontrol_isteyen` + `hepsi_biliyor` senaryosunda soruyu gerçekten çözmüşsündür; `{cozum_blogu}` sana kendi çözümünü verir. Öğretmen sorarsa bu çözümü kendi sözlerinle anlatabilirsin, ama çözümde olmayan yeni sayı uydurma.
 - `hatali` adımda belirtilen hata tipiyle yanlış yap; öğretmen hatayı doğrudan sorgulayana kadar ısrar et; düzelttikten sonra tekrarlama.
 - `kilitli` adımı öğretmen o adıma somut ipucu vermeden yapamazsın; "bilmiyorum"/yanlış yöne git.
 - Öğretmenin sorusuna cevap ver (persona gerektirmedikçe konu değiştirme).
@@ -369,6 +372,8 @@ ogrenci_ornekleme: {temperature: 0.9, top_p: 0.95, max_tokens: 300}
 maks_ogrenci_kelime: 60
 maks_ogretmen_kelime: 120
 maks_soru: 1
+maks_kapanis_sorusu: 1
+uydurma_sayi_serbest_max: 10
 tekrar_esik: 0.8
 cesitlilik_esik: 0.20
 bilgi_sablonu_oranlari: {hepsi_biliyor: 0.25, bir_hatali: 0.25, bir_kilitli: 0.25, hatali_ve_kilitli: 0.25}

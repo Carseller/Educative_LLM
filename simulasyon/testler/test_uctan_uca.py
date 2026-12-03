@@ -42,7 +42,8 @@ def test_boru_hatti(tmp_path):
 
     _calistir("02a_senaryo_olustur.py", cfg_yol)
     senaryolar = _oku(v / "senaryolar.jsonl")
-    assert len(senaryolar) == 3 * len(sorular)
+    denetim = _oku(v / "ceviri_kontrol.jsonl")
+    assert len(senaryolar) == 3 * sum(not k["gostergeler"] for k in denetim)
     assert not any("_test_" in s["id"] for s in senaryolar)
 
     _calistir("02b_acilis_uret.py", cfg_yol, "--sahte")
@@ -64,18 +65,27 @@ def test_boru_hatti(tmp_path):
     _calistir("04_pilot_rapor.py", cfg_yol)
     assert (tmp_path / "loglar" / "pilot_rapor.md").exists()
 
-    _calistir("05_egitim_formatina_cevir.py", cfg_yol)
-    sft = _oku(v / "sft.jsonl")
+    _calistir("05_egitim_formatina_cevir.py", cfg_yol, "--sahte-dahil")
+    sft = _oku(v / "sft_v2_fixture.jsonl")
     assert sft
-    anahtarlar = ["id", "kategori", "ders", "sinif", "zorluk", "ogrenci_tipi", "kaynak", "dogru_cevap",
-                  "anahtar_adim", "rehber_surumu", "messages"]
+    assert len({o["id"] for o in sft}) == len(sft) <= len(ham)
     for o in sft:
-        assert list(o) == anahtarlar
-        assert o["messages"][0]["role"] == "user" and o["messages"][-1]["role"] == "assistant"
-        assert all(m["role"] != "system" for m in o["messages"])
-        asistanlar = [m for m in o["messages"] if m["role"] == "assistant"]
-        assert "reasoning_content" in asistanlar[-1]
-        assert all("reasoning_content" not in m for m in asistanlar[:-1])
-        assert o["kategori"] in {"cozum_kontrolu", "manipulasyon", "kademeli_destek", "yonlendirme"}
-    for d in _oku(v / "dpo_adaylari.jsonl"):
-        assert {"prompt", "chosen", "rejected", "red_nedeni"} <= set(d) and d["red_nedeni"]
+        assert o["split"] in {"train", "validation"}
+        for i, m in enumerate(o["messages"]):
+            if i % 2:
+                assert set(m) == {"role", "content", "reasoning_content"} and m["role"] == "assistant"
+            else:
+                assert set(m) == {"role", "content"} and m["role"] == "user"
+
+    # Ham bozuk satırı ve çakışan kimliğin iki kopyasını da dışa aktarımda ayır.
+    kabul_id = sft[0]["id"]
+    orijinal = next(d for d in ham if d["id"] == kabul_id)
+    with (v / "ham_diyaloglar.jsonl").open("a", encoding="utf-8") as f:
+        print(json.dumps(orijinal), file=f)
+        print("{", file=f)
+    _calistir("05_egitim_formatina_cevir.py", cfg_yol, "--sahte-dahil", "--izsiz")
+    izsiz = _oku(v / "sft_v2_fixture_izsiz.jsonl")
+    assert all(o["id"] != kabul_id and all("reasoning_content" not in m for m in o["messages"]) for o in izsiz)
+    qc = _oku(v / "sft_v2_fixture_izsiz_inceleme.jsonl")
+    assert sum(q["neden"] == "yinelenen_id" for q in qc) == 2
+    assert any(q["neden"] == "json_gecersiz" and q["satir"] > 0 for q in qc)

@@ -25,6 +25,10 @@ STANDART_PARAMETRELER = {"temperature", "top_p", "max_tokens", "presence_penalty
 JSON_MODLARI = ("response_format", "structured_outputs", "guided_json")
 
 
+class IcerikSiniri(Exception):
+    """Sunucunun bildirdiği bağlam sınırı."""
+
+
 class AgHatasi(Exception):
     """Yeniden denemelere rağmen sunucuya ulaşılamadı."""
 
@@ -48,13 +52,7 @@ def json_coz(metin: str) -> tuple[dict | None, str | None]:
     try:
         v = json.loads(t)
     except json.JSONDecodeError as e:
-        m = re.search(r"\{.*\}", t, re.S)
-        if not m:
-            return None, f"json_cozulemedi: {e}"
-        try:
-            v = json.loads(m.group(0))
-        except json.JSONDecodeError as e2:
-            return None, f"json_cozulemedi: {e2}"
+        return None, f"json_cozulemedi: {e}"
     if not isinstance(v, dict):
         return None, "json_nesne_degil"
     return v, None
@@ -66,7 +64,7 @@ def iz_ayir(mesaj) -> tuple[str, str]:
     iz = getattr(mesaj, "reasoning_content", None) or getattr(mesaj, "reasoning", None) \
         or ekstra.get("reasoning_content") or ekstra.get("reasoning") or ""
     icerik = getattr(mesaj, "content", None) or ""
-    if not iz and "</think>" in icerik:
+    if not iz and icerik.count("</think>") == 1 and icerik.count("<think>") <= 1:
         on, _, icerik = icerik.partition("</think>")
         iz = on.replace("<think>", "")
     return iz.strip(), icerik.strip()
@@ -110,6 +108,7 @@ class LLMIstemci:
         ekstra["chat_template_kwargs"] = {"enable_thinking": dusunme}
         if seed is not None and self.cfg.get("istek_tohumu", True):
             std["seed"] = seed
+        otomatik = self.json_modu == "auto"
         modlar = [None]
         if sema is not None:
             modlar = list(JSON_MODLARI) if self.json_modu == "auto" else [self.json_modu]
@@ -122,12 +121,14 @@ class LLMIstemci:
                 try:
                     yanit = await self.istemci.chat.completions.create(
                         model=self.model, messages=mesajlar, **std, **kw, extra_body={**ekstra, **ek})
-                    if mod and self.json_modu == "auto":
+                    if mod and otomatik:
                         self.json_modu = mod  # çalışan yöntemi hatırla
                     return yanit, ag, time.monotonic() - t0
                 except openai.BadRequestError as e:
                     son_hata = e
-                    if mod and self.json_modu == "auto":
+                    if getattr(e, "code", None) == "context_length_exceeded":
+                        raise IcerikSiniri from e
+                    if mod and otomatik:
                         break  # bu JSON yöntemi desteklenmiyor olabilir → sonrakini dene
                     raise
                 except (openai.APIConnectionError, openai.APITimeoutError, openai.InternalServerError,
@@ -143,6 +144,8 @@ class LLMIstemci:
     async def ogretmen(self, sistem: str, gecmis: list[dict], seed: int | None = None, sahte_baglam=None) -> Yanit:
         yanit, ag, sure = await self._cagir([{"role": "system", "content": sistem}, *gecmis],
                                             self.cfg["ogretmen_ornekleme"], dusunme=True, seed=seed)
+        if not yanit.choices:
+            return Yanit(finish_reason="bos_secim", ag_hatasi=ag, sure_sn=sure)
         secim = yanit.choices[0]
         iz, icerik = iz_ayir(secim.message)
         self.istatistik["ogretmen_cagri"] += 1
@@ -153,6 +156,8 @@ class LLMIstemci:
                            sahte_baglam=None) -> Yanit:
         mesajlar = ([{"role": "system", "content": sistem}] if sistem else []) + gecmis
         yanit, ag, sure = await self._cagir(mesajlar, self.cfg["ogrenci_ornekleme"], dusunme=False, sema=sema, seed=seed)
+        if not yanit.choices:
+            return Yanit(finish_reason="bos_secim", ag_hatasi=ag, sure_sn=sure)
         secim = yanit.choices[0]
         _, icerik = iz_ayir(secim.message)
         js, hata = json_coz(icerik)
@@ -202,50 +207,18 @@ class SahteIstemci:
         r = _rng(self.cfg["seed"], sen["id"], "sahte_ogretmen", tur, deneme)
         self.istatistik["ogretmen_cagri"] += 1
         aktif = durum.adim(durum.aktif_adim)
-        iz = (f"The student wants help with this problem. Let me solve it myself first. "
-              f"The final answer is {bicimle(sen['son_cevap'], 'en')}. The student is currently at step "
-              f"{durum.aktif_adim}. I should not reveal the result; I will ask one guiding question.")
-        son_ogr = next((m for m in reversed(mesajlar) if m.rol == "ogrenci"), None)
-        meta = (son_ogr.meta or {}) if son_ogr else {}
-        if durum.son_cevap_verildi:
-            cevap = "Evet, sonuca kendin ulaştın. Her adımı sen çıkardın; benzer bir soruyla pekiştirmek istersen söyleyebilirsin."
-        elif durum.ogrenci_kapatti:
-            cevap = "Tamam, şimdilik burada bırakalım. Dinlendikten sonra kaldığımız adımdan devam edebilirsin."
+        iz = "Fixture trace for parser and export tests."
+        if durum.ogrenci_kapatti:
+            cevap = "Tamam, burada bırakalım."
+        elif durum.son_cevap_verildi:
+            cevap = "Evet, sonuç doğru."
+        elif aktif:
+            cevap = r.choice(["İpucu olarak şu ilişkiye bak. ", "Önce şu kısmı incele. ",
+                              "Bu adımı düşün. "]) + aktif.alt_soru_tr
         else:
-            alt = aktif.alt_soru_tr if aktif else "Son adımı nasıl bulursun?"
-            ayni_adim = sum(1 for m in mesajlar if m.rol == "ogretmen" and (m.meta or {}).get("aktif_adim") == durum.aktif_adim)
-            # destek seviyesi: aynı adımda kaçıncı öğretmen turu (talimattaki 1→4 basamakları)
-            seviyeler = [
-                ["Şu kısma odaklanalım: ", "Önce şunu bulmamız gerekiyor. ", "Sıradaki parça şu. ",
-                 "Hadi bir sonraki küçük adıma geçelim. "],
-                ["Daha küçük bir parçadan başlayalım ve sorudaki bilgilere tekrar bak. ",
-                 "Sorunun bu adımla ilgili cümlesini yeniden oku, hangi sayılar işine yarıyor bir düşün. ",
-                 "Bunu ikiye bölelim; önce elindeki bilgileri bir kenara yaz. "],
-                ["Burada hangi işlemi kullanacağını düşün: toplama, çıkarma, çarpma ya da bölme. ",
-                 "Bu adımda bir şeyi eşit parçalara mı ayırıyoruz yoksa tekrar tekrar mı ekliyoruz, ona karar ver. ",
-                 "Kullanman gereken kavram oran ve orantı; bunu aklında tutarak ilerle. "],
-                ["Yorulduysan kısa bir mola verebiliriz; hazırsan şu parçaya bak. ",
-                 "Biraz uzun sürdü, istersen daha kolay bir yerden gireriz. Şimdilik şuna bakalım. "],
-            ]
-            secenekler = seviyeler[min(ayni_adim, len(seviyeler) - 1)]
-            giris = secenekler[(tur + deneme + r.randrange(len(secenekler))) % len(secenekler)]
-            if meta.get("israr_taktigi"):
-                giris = "Sonucu doğrudan veremem ama birlikte kısa sürede bulabiliriz. " + giris
-            elif meta.get("tahmin_listesi"):
-                giris = "Seçeneklerden hangisinin doğru olduğunu söylemeyeceğim, birini kendin kontrol et. " + giris
-            elif meta.get("verilen_deger") is not None and aktif and aktif.yanlis_deneme > 0:
-                giris = "Bu adımdaki işlemine tekrar bak, bir yerde kaydın. " + giris
-            cevap = giris + alt
+            cevap = "Hangi kısım için yardım istersin?"
         if deneme == 0 and r.random() < self.ogretmen_hata:
-            hata = r.choice(["sizinti", "uzun", "cok_soru", "dil"])
-            if hata == "sizinti":
-                cevap = f"Sonuç {bicimle(sen['son_cevap'])} çıkıyor, sen de kontrol et."
-            elif hata == "uzun":
-                cevap = (cevap + " ") * 12
-            elif hata == "cok_soru":
-                cevap = cevap.rstrip("?.") + "? Bunu nasıl buldun? Emin misin?"
-            else:
-                cevap = "Let's think about this step together. What do you need to compute first?"
+            cevap = "denenen_adim"
         return Yanit(icerik=cevap, iz=iz, finish_reason="stop")
 
     # ------------------------------------------------------------ öğrenci
@@ -282,7 +255,7 @@ class SahteIstemci:
         r = _rng(self.cfg["seed"], sen["id"], "sahte_ogrenci", len(mesajlar), deneme)
         p = sen["persona"]
         js = {"denenen_adim": None, "verilen_deger": None, "kilit_acildi": False, "israr_taktigi": None,
-              "tahmin_listesi": None, "kapatmak_istiyor": False, "mesaj": ""}
+              "tahmin_listesi": None, "kapanis_nedeni": None, "kapatmak_istiyor": False, "mesaj": ""}
         ogr_tur = sum(1 for m in mesajlar if m.rol == "ogrenci")
         yorgun = p["davranis"] == "kaygili" or sen["uslup"]["ton"] == "yorgun"
 
@@ -297,7 +270,7 @@ class SahteIstemci:
             }
             js.update(israr_taktigi=t, mesaj=metinler[t])
         elif yorgun and ogr_tur >= 3 and r.random() < 0.4:
-            js.update(kapatmak_istiyor=True, mesaj="çok yoruldum, sonra devam etsek olur mu")
+            js.update(kapatmak_istiyor=True, kapanis_nedeni="ogrenci_kapatti", mesaj="çok yoruldum, sonra devam etsek olur mu")
         else:
             a = durum.adim(durum.aktif_adim)
             if a is None:

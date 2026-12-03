@@ -71,6 +71,7 @@ def senaryo_ile(**degisiklik):
 def ogr_js(**kw):
     js = {"denenen_adim": None, "verilen_deger": None, "kilit_acildi": False, "israr_taktigi": None,
           "tahmin_listesi": None, "kapatmak_istiyor": False, "mesaj": "bilmiyorum nereden başlayacağım"}
+    js["kapanis_nedeni"] = "ogrenci_kapatti" if kw.get("kapatmak_istiyor") else None
     js.update(kw)
     return js
 
