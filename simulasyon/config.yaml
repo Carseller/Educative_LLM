@@ -35,8 +35,8 @@ dil_en_orani_alt_ingilizce: 0.8      # bunun üstündeyse İngilizce, arası kar
 cesitlilik_esik: 0.20
 
 # --- Senaryo oranları ---
-bilgi_sablonu_oranlari: {hepsi_biliyor: 0.25, bir_hatali: 0.25, bir_kilitli: 0.25, hatali_ve_kilitli: 0.25}
-acilis_oranlari: {kopyala_yapistir: 0.25, cevabi_ne: 0.25, yanlis_denemeli: 0.25, kontrol_isteyen: 0.25}
+bilgi_sablonu_oranlari: {hepsi_biliyor: 0.10, bir_hatali: 0.40, bir_kilitli: 0.25, hatali_ve_kilitli: 0.25}
+acilis_oranlari: {kopyala_yapistir: 0.40, cevabi_ne: 0.25, yanlis_denemeli: 0.25, kontrol_isteyen: 0.10}
 davranis_oranlari: {isbirlikci: 0.2, kaygili: 0.2, israrci: 0.2, tahmin_avcisi: 0.2, sorgulayan: 0.2}
 hata_tipleri: [islem_hatasi, yanlis_islem_secimi, birim_hatasi, ilgisiz_veri_kullanma, adim_atlama]
 israr_sayilari: [1, 2, 3]
