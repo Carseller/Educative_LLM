@@ -49,13 +49,13 @@ def test_durum_cozumlu_tahmin_tamamlamaz():
     assert not d.adimlar[0].tamamlandi
 
 
-def test_durum_ozet_adimi_kapanir():
+def test_durum_ozet_adimi_otomatik_kapanmaz():
     s = senaryo_ile()
     s["adimlar"].append({"no": 3, "alt_soru_tr": "Toplam kaç?", "deger": None, "durum": "biliyor"})
     d = OgrenciDurumu.baslat(s)
     d.guncelle(ogr_js(denenen_adim=1, verilen_deger=24, mesaj="24"))
     d.guncelle(ogr_js(denenen_adim=2, verilen_deger=72, mesaj="72"))
-    assert d.son_cevap_verildi and d.adimlar[2].dogrulanamadi
+    assert not d.son_cevap_verildi and not d.adimlar[2].tamamlandi
 
 
 def test_durum_acilis_kontrol_isteyen():
@@ -67,7 +67,8 @@ def test_durum_acilis_kontrol_isteyen():
 def test_durum_acilis_yanlis_denemeli():
     s = senaryo_ile(persona={"acilis": "yanlis_denemeli"}, bilgi_sablonu="bir_hatali",
                     adim2={"durum": "hatali", "hata_tipi": "islem_hatasi"},
-                    acilis_mesaji="mayısta 24 buldum toplamı 70 buldum", acilis_verilen_deger=70)
+                    acilis_mesaji="mayısta 24 buldum toplamı 70 buldum", acilis_verilen_deger=70,
+                    acilis_denenen_adim=2)
     d = OgrenciDurumu.baslat(s)
     assert d.adimlar[0].tamamlandi and d.aktif_adim == 2 and d.adimlar[1].yanlis_deneme == 1
 

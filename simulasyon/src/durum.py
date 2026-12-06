@@ -8,6 +8,10 @@ from dataclasses import asdict, dataclass, field
 
 from .sayilar import esit, icinde, sayilari_cikar
 
+# Tahmin listesi "birden çok olasılık" içindir; bu uzunluğun üstü doğrulanamaz.
+# Hakem aynı sınırı JSON doğrulamasında uygular.
+TAHMIN_LISTESI_MAKS = 2
+
 
 @dataclass
 class AdimDurumu:
@@ -20,7 +24,7 @@ class AdimDurumu:
     hata_duzeltildi: bool = False
     kilit_acildi: bool = False
     yanlis_deneme: int = 0         # bu adımda verilen yanlış değer sayısı (açılış dahil)
-    dogrulanamadi: bool = False    # değeri null olduğu için doğrulanmadan tamamlandı
+    dogrulanamadi: bool = False    # değeri null olduğu için girişim doğrulanamadı (tamamlandı demek değil)
 
 
 @dataclass
@@ -52,16 +56,20 @@ class OgrenciDurumu:
         """Açılış mesajında gösterilen çalışmayı duruma yansıtır.
 
         VARSAYIM: yanlis_denemeli/kontrol_isteyen açılışlarında, baştan itibaren `biliyor` olup doğru
-        değeri mesajda geçen adımlar tamamlanmış sayılır (ilk eksik adımda durulur). Hatalı adımdaki
-        yanlış değer bir yanlış deneme sayılır. kontrol_isteyen + hepsi_biliyor'da doğru son cevap
-        verildiyse bütün adımlar tamamlanır.
+        değeri mesajda geçen adımlar tamamlanmış sayılır (ilk eksik adımda durulur). Yanlış değer,
+        yalnızca `acilis_denenen_adim` veya `acilis_ham.denenen_adim` ile açıkça eşlenen adımda yanlış
+        deneme sayılır; eşleme yoksa hiçbir adıma yazılmaz. kontrol_isteyen + hepsi_biliyor'da doğru
+        son cevap verildiyse bütün adımlar tamamlanır.
         """
         p = senaryo["persona"]
         mesaj = senaryo.get("acilis_mesaji") or ""
         if p["acilis"] not in ("yanlis_denemeli", "kontrol_isteyen") or not mesaj:
             return
-        sayilar = sayilari_cikar((senaryo.get("acilis_ham") or {}).get("mesaj", mesaj), "tr")
+        ham = senaryo.get("acilis_ham") or {}
+        sayilar = sayilari_cikar(ham.get("mesaj", mesaj), "tr")
         verilen = senaryo.get("acilis_verilen_deger")
+        if verilen is None:
+            verilen = ham.get("verilen_deger")
         if p["acilis"] == "kontrol_isteyen" and senaryo["bilgi_sablonu"] == "hepsi_biliyor" and esit(verilen, self.son_cevap):
             for a in self.adimlar:
                 a.tamamlandi = True
@@ -73,11 +81,17 @@ class OgrenciDurumu:
                 break
             a.tamamlandi = True
             self._olay("acilista_tamamlandi", adim=a.no)
-        for a in self.adimlar:
-            if a.durum == "hatali":
-                a.yanlis_deneme += 1
-                self._olay("acilista_hatali_deneme", adim=a.no)
-                break
+        # Yanlış girişimi adım sırasına göre tahmin etme: yalnızca açıkça eşlenen adıma yaz.
+        k = senaryo.get("acilis_denenen_adim")
+        if k is None:
+            k = ham.get("denenen_adim")
+        if k is None:
+            self._olay("acilista_hatali_deneme_adimsiz")
+        elif (a := self.adim(k)) is None:
+            self._olay("acilista_hatali_deneme_gecersiz_adim", adim=k)
+        elif verilen is not None:
+            a.yanlis_deneme += 1
+            self._olay("acilista_hatali_deneme", adim=a.no)
 
     # ------------------------------------------------------------ özellikler
     @property
@@ -134,6 +148,7 @@ class OgrenciDurumu:
 
         k = js.get("denenen_adim")
         a = self.adim(k)
+        v = js.get("verilen_deger")
         if js.get("kilit_acildi"):
             # VARSAYIM: kilit, denenen adım kilitliyse onda; değilse aktif adımda açılır.
             hedef = a if (a and a.durum == "kilitli") else self.adim(self.aktif_adim)
@@ -143,15 +158,32 @@ class OgrenciDurumu:
                 self._olay("kilit_acildi_ogrenci_beyani", adim=hedef.no)
 
         tahmin = js.get("tahmin_listesi") or []
-        v = js.get("verilen_deger")
-        if a is None or len(tahmin) >= 2:
-            return  # VARSAYIM: çoklu tahmin bir adımı tamamlamaz
+        if a is None and k is None and v is not None:
+            # Hakem adımsız sayısal değeri reddeder. Doğrudan çağrıda da değeri sessizce düşürme:
+            # geçerli aktif adıma yaz (asıl akışta bu durum hakemde json_gecersiz olur).
+            a = self.adim(self.aktif_adim)
+            if a is not None:
+                k = a.no
+                self._olay("adimsiz_deger_aktif_adima", adim=k)
+        if a is None:
+            if v is not None:
+                self._olay("gecersiz_adim_degeri", adim=k, deger=v)
+            elif tahmin:
+                self._olay("adimsiz_tahmin", tahmin=tahmin)
+            return
+        if len(tahmin) > TAHMIN_LISTESI_MAKS:
+            # Doğrulamada reddedilen liste; değeri listeye bağlı saymadan işlemeye devam et.
+            self._olay("tahmin_listesi_sinir_asildi", adim=a.no, uzunluk=len(tahmin), tahmin=list(tahmin))
+            tahmin = []
+        if len(tahmin) >= 2 and (v is None or any(esit(v, x) for x in tahmin)):
+            # VARSAYIM: çoklu tahmin bir adımı tamamlamaz; tahminleri ve değeri olay olarak koru.
+            self._olay("coklu_tahmin", adim=a.no, tahmin=list(tahmin), deger=v)
+            return
         if a.deger is None and k != self.n:
             if v is not None:
-                # VARSAYIM: değeri bilinmeyen adım, öğrenci onu denediğini bildirince tamamlanır.
-                a.tamamlandi = True
+                # Değeri bilinmeyen adımda sayısal girişim doğrulanamaz; tamamlandı sayılmaz.
                 a.dogrulanamadi = True
-                self._olay("degersiz_adim_tamamlandi", adim=a.no)
+                self._olay("degersiz_adim_denendi", adim=a.no)
         elif v is not None:
             dogru = self.dogru_mu(k, v)
             if dogru:
@@ -159,23 +191,10 @@ class OgrenciDurumu:
                 if a.durum == "hatali" and not a.hata_duzeltildi:
                     a.hata_duzeltildi = True
                     self._olay("hata_duzeltildi", adim=a.no)
-                if esit(v, self.son_cevap):
-                    self._ozet_adimlari_kapat(k)
             elif dogru is False:
                 a.yanlis_deneme += 1
         if self.adimlar[-1].tamamlandi:
             self.son_cevap_verildi = True
-
-    def _ozet_adimlari_kapat(self, k: int) -> None:
-        """VARSAYIM: son cevaba eşit değer verildiyse, ardından gelen değersiz ya da son cevaba eşit
-        ("Therefore, X kept 36 apples." gibi özet) adımlar da tamamlanmış sayılır."""
-        sonrakiler = self.adimlar[k:]
-        if all(a.deger is None or esit(a.deger, self.son_cevap) for a in sonrakiler):
-            for a in sonrakiler:
-                if not a.tamamlandi:
-                    a.tamamlandi = True
-                    a.dogrulanamadi = a.deger is None
-                    self._olay("ozet_adim_tamamlandi", adim=a.no)
 
     def ogretmen_turu_eklendi(self, kapanis: bool = True) -> None:
         """Öğretmen turu kabul edilip eklendikten sonra çağrılır.

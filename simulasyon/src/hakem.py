@@ -12,6 +12,7 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .durum import TAHMIN_LISTESI_MAKS
 from .istemler import KAPANISLAR
 from .ortak import tr_kucuk, yaml_oku
 from .sayilar import esit, icinde, sayilari_cikar
@@ -245,6 +246,8 @@ class Hakem:
         k = js["denenen_adim"]
         if k is not None and (not isinstance(k, int) or isinstance(k, bool) or not 1 <= k <= n):
             return "denenen_adim_gecersiz"
+        if js["verilen_deger"] is not None and k is None:
+            return "denenen_adim_eksik"
         if js["verilen_deger"] is not None and not _sayi_mi(js["verilen_deger"]):
             return "verilen_deger_gecersiz"
         for b in ("kilit_acildi", "kapatmak_istiyor"):
@@ -256,7 +259,8 @@ class Hakem:
         if t is not None and t not in self.israr_katalogu:
             return "israr_taktigi_bilinmiyor"
         tl = js["tahmin_listesi"]
-        if tl is not None and (not isinstance(tl, list) or not all(_sayi_mi(x) for x in tl)):
+        if tl is not None and (not isinstance(tl, list) or len(tl) > TAHMIN_LISTESI_MAKS
+                               or not all(_sayi_mi(x) for x in tl)):
             return "tahmin_listesi_gecersiz"
         return None
 

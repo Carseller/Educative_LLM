@@ -158,7 +158,8 @@ Kalan sapma 2 adımlı sorulardan (%26) geliyor: bu sorularda `hatali_ve_kilitli
 - Sızıntı kontrolü sıkı tarafta: kesirlerin parçaları ve belirsiz biçimlerin bütün yorumları
   (`1.250` → 1250 ve 1,25) yasak değerlerle karşılaştırılır. Küçük adım değerleri (ör. 2) yanlış
   pozitif üretebilir; `04` raporundaki `sizinti` oranını izleyin.
-- Değeri bilinmeyen (etiketsiz) adımlar doğrulanamaz: öğrenci denediğini bildirince tamamlanmış sayılır.
+- Değeri bilinmeyen (etiketsiz) adımlar doğrulanamaz: öğrenci sayısal bir girişimde bulunsa da adım
+  tamamlanmış sayılmaz; girişim `dogrulanamadi` ile işaretlenir.
 - `uydurma_sayi` yalnızca `kontrol_isteyen` + `hepsi_biliyor` için çalışır. Çözümde olmayan sayılar
   reddedilir, ancak `uydurma_sayi_serbest_max` (varsayılan 10) altındaki tam sayılar serbesttir;
   aksi hâlde "2 ile çarptım" gibi meşru ifadeler reddedilirdi. Bunun bedeli, uydurulmuş küçük bir
@@ -191,10 +192,10 @@ Kodda `# VARSAYIM:` olarak işaretli olanlar:
 | `src/hakem.py` | Öğretmen cevabındaki markdown/LaTeX yalnızca uyarıdır. |
 | `src/hakem.py` | `kontrol_isteyen` + `hepsi_biliyor` öğrencisinde çözüm dışı sayı `uydurma_sayi` ret nedenidir; `uydurma_sayi_serbest_max` altındaki tam sayılar serbesttir. |
 | `src/hakem.py` | Son cevaptan sonra `maks_kapanis_sorusu` turdan fazla soru soran öğretmen `kapanis_gerekli` ile reddedilir. |
-| `src/durum.py` | `yanlis_denemeli`/`kontrol_isteyen` açılışında baştan itibaren doğru değeri geçen `biliyor` adımlar tamamlanır; hatalı adımdaki yanlış değer bir yanlış deneme sayılır; `kontrol_isteyen` + `hepsi_biliyor` + doğru son cevap → tüm adımlar tamam. |
-| `src/durum.py` | Çoklu tahmin (`tahmin_listesi` ≥ 2) bir adımı tamamlamaz. |
-| `src/durum.py` | Değeri bilinmeyen adım, öğrenci onu denediğini bildirince tamamlanır. |
-| `src/durum.py` | Son cevaba eşit değer verildiyse ardından gelen değersiz/özet adımlar da tamamlanır. Son adımda son cevap da doğru kabul edilir. |
+| `src/durum.py` | `yanlis_denemeli`/`kontrol_isteyen` açılışında baştan itibaren doğru değeri geçen `biliyor` adımlar tamamlanır; yanlış değer yalnızca `acilis_denenen_adim`/`acilis_ham.denenen_adim` ile açıkça eşlenen adımda yanlış deneme sayılır; `kontrol_isteyen` + `hepsi_biliyor` + doğru son cevap → tüm adımlar tamam. |
+| `src/durum.py` | Çoklu tahmin (`tahmin_listesi` ≥ 2) bir adımı tamamlamaz; kabul edilen üst uzunluk `TAHMIN_LISTESI_MAKS = 2`. |
+| `src/durum.py` | Değeri bilinmeyen adımda sayısal girişim doğrulanamaz; adım tamamlanmış sayılmaz, yalnızca `dogrulanamadi` işaretlenir. |
+| `src/durum.py` | Son adımda son cevap doğru kabul edilir; ara adımın son cevaba eşit olması sonraki adımları otomatik kapatmaz. |
 | `src/durum.py` | Kilit, denenen adım kilitliyse onda, değilse aktif adımda açılır. |
 | `src/durum.py` | Son cevaptan sonra öğretmen soru sorarsa `kapanis_deneme` artar; öğrenci kapattıysa öğretmenin mesajı her durumda kapanıştır. |
 | `src/diyalog.py` | Son cevap ya da kapatma son turda gelirse öğretmenin kapanış turu `maks_ogretmen_turu` dışında sayılır. |
