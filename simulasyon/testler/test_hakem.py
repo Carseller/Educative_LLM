@@ -97,6 +97,13 @@ def test_deger_tutarsiz(hakem, senaryo):
     assert "deger_tutarsiz" not in ogr(hakem, senaryo, ogr_js(denenen_adim=1, verilen_deger=24, mesaj="24 buldum"))
 
 
+def test_gecersiz_kilit_sert_ret_degil(hakem, senaryo):
+    # Açılmamış kilit yokken "anladım" diyen öğrenci tüm diyalogu düşürmemeli.
+    r = ogr(hakem, senaryo, ogr_js(kilit_acildi=True, mesaj="anladım"))
+    assert r == []
+    assert "gecersiz_kilit" in r.uyarilar
+
+
 def test_bilen_ogrenci_de_yanlis_yapabilir(hakem, senaryo):
     js = ogr_js(denenen_adim=1, verilen_deger=20, mesaj="20 buldum")
     assert not ogr(hakem, senaryo, js)

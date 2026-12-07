@@ -281,7 +281,9 @@ class Hakem:
             s.ekle("deger_tutarsiz")
         if js["kilit_acildi"] and not any(a.durum == "kilitli" and not a.kilit_acildi
                                          for a in (durum.adim(k), durum.adim(durum.aktif_adim)) if a):
-            s.ekle("gecersiz_kilit")
+            # Öğrenci "anladım" derken bu alanı sık sık true yapıyor. Açılmamış kilit yoksa
+            # bayrağın diyalog metnine veya duruma etkisi yok; sert ret yerine uyarı bırak.
+            s.uyar("gecersiz_kilit")
         if not self._turkce(mesaj):
             s.uyar("dil")
         if senaryo["persona"]["acilis"] == "kontrol_isteyen" and senaryo["bilgi_sablonu"] == "hepsi_biliyor":

@@ -195,3 +195,22 @@ def test_sahte_diyalog_bitiyor(cfg):
     assert sonuc.mesajlar[0].rol == "ogrenci" and sonuc.mesajlar[-1].rol == "ogretmen"
     assert all(m.iz for m in sonuc.mesajlar if m.rol == "ogretmen")
     assert loglar and {"baglam_uzunlugu", "sorunlar", "kabul", "calisma_id"} <= set(loglar[0])
+
+
+def test_gecersiz_kilit_uyari_ve_false_normalize(cfg):
+    class Istemci(SahteIstemci):
+        async def ogrenci_json(self, *args, **kwargs):
+            y = await super().ogrenci_json(*args, **kwargs)
+            if y.js is not None:
+                y.js["kilit_acildi"] = True
+            return y
+
+    cfg2 = copy.deepcopy(cfg)
+    cfg2["sahte"] = {"ogretmen_hata_orani": 0.0, "ogrenci_hata_orani": 0.0}
+    loglar = []
+    sonuc = asyncio.run(diyalog_calistir(senaryo_ile(), Istemci(cfg2), Hakem.yukle(cfg), Istemler.yukle(cfg),
+                                         DiyalogAyar(), loglar.append, "test"))
+    assert sonuc.durum == "kaydedildi"
+    assert any("gecersiz_kilit" in (r.get("uyarilar") or []) for r in loglar if r["rol"] == "ogrenci")
+    ogr = [m for m in sonuc.mesajlar if m.rol == "ogrenci" and m.meta and not m.meta.get("acilis")]
+    assert ogr and all(m.meta["kilit_acildi"] is False for m in ogr)

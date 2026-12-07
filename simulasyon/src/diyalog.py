@@ -165,6 +165,9 @@ async def diyalog_calistir(senaryo: dict, istemci, hakem: Hakem, istemler: Istem
             if kabul_js is None:
                 return bitir("atildi", neden="ogrenci_deneme_siniri")
             js, n_deneme = kabul_js
+            if "gecersiz_kilit" in sorunlar.uyarilar:
+                # Açılmamış kilit yokken gelen true, state'e geçmeden false kabul edilir.
+                js = {**js, "kilit_acildi": False}
             mesajlar.append(Mesaj("ogrenci", js["mesaj"], meta={**js, "uyarilar": sorunlar.uyarilar}, deneme_sayisi=n_deneme))
             durum.guncelle(js)
             yaz(f"DURUM: {durum.ozet()}")
