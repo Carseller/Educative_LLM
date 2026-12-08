@@ -7,91 +7,92 @@
 | açılışı üretilen senaryo | 2134 |  |
 | açılışı atılan senaryo | 93 | %4.2 |
 | çalıştırılan diyalog | 2134 |  |
-| kaydedilen diyalog | 689 | %32.3 |
-| atılan diyalog | 1445 | %67.7 |
+| kaydedilen diyalog | 1980 | %92.8 |
+| atılan diyalog | 154 | %7.2 |
 
 Bitiş türü / atılma nedeni:
 
 | sonuç | adet | pay (tüm diyaloglar) |
 |---|---|---|
-| yardim_karsilandi | 343 | %16.1 |
-| cozuldu | 128 | %6.0 |
-| ogrenci_kapatti | 121 | %5.7 |
-| kavram_aciklandi | 68 | %3.2 |
-| bagimsiz_devam | 27 | %1.3 |
-| ilerleyemedi | 2 | %0.1 |
-| atıldı: ogrenci_deneme_siniri | 1423 | %66.7 |
-| atıldı: ogretmen_deneme_siniri | 21 | %1.0 |
-| atıldı: token_butcesi | 1 | %0.0 |
+| yardim_karsilandi | 1159 | %54.3 |
+| ogrenci_kapatti | 262 | %12.3 |
+| cozuldu | 257 | %12.0 |
+| kavram_aciklandi | 210 | %9.8 |
+| bagimsiz_devam | 84 | %3.9 |
+| ilerleyemedi | 7 | %0.3 |
+| tur_siniri | 1 | %0.0 |
+| atıldı: ogrenci_deneme_siniri | 131 | %6.1 |
+| atıldı: ogretmen_deneme_siniri | 23 | %1.1 |
 
 ## 2. Denemeler
 
 | rol | deneme | kabul oranı | ilk deneme kabul | ağ hatası | finish=length |
 |---|---|---|---|---|---|
-| ogretmen | 3857 | %94.2 | %95.7 | 0 | 71 |
-| ogrenci | 6778 | %22.5 | %28.1 | 0 | 43 |
+| ogretmen | 8357 | %94.6 | %96.1 | 0 | 127 |
+| ogrenci | 10799 | %40.4 | %51.3 | 0 | 67 |
 
 Sorun kodları — ogretmen:
 
 | kod | adet | denemelerin payı |
 |---|---|---|
-| bos | 213 | %5.5 |
-| token_siniri | 71 | %1.8 |
-| tekrar | 3 | %0.1 |
+| bos | 432 | %5.2 |
+| token_siniri | 127 | %1.5 |
+| tekrar | 12 | %0.1 |
 
-Uyarılar (reddetmeyen) — ogretmen: iz_talimat_atfi=1404, talep_sonrasi_referans_sayisi=185, dil=6, benzer_destek=5, takilma_sonrasi_yine_soru=1, art_arda_uc_soru=1
+Uyarılar (reddetmeyen) — ogretmen: iz_talimat_atfi=2840, talep_sonrasi_referans_sayisi=281, dil=11, benzer_destek=7, art_arda_uc_soru=2, takilma_sonrasi_yine_soru=1, ret_ifadesi=1
 
 Sorun kodları — ogrenci:
 
 | kod | adet | denemelerin payı |
 |---|---|---|
-| gecersiz_kilit | 3857 | %56.9 |
-| json_gecersiz | 1313 | %19.4 |
-| deger_tutarsiz | 268 | %4.0 |
-| token_siniri | 43 | %0.6 |
-| tekrar | 34 | %0.5 |
+| gecersiz_kilit | 3857 | %35.7 |
+| json_gecersiz | 2268 | %21.0 |
+| deger_tutarsiz | 461 | %4.3 |
+| token_siniri | 67 | %0.6 |
+| tekrar | 67 | %0.6 |
+| israr_sirasi | 1 | %0.0 |
 
-Uyarılar (reddetmeyen) — ogrenci: dil=42
+Uyarılar (reddetmeyen) — ogrenci: gecersiz_kilit=1780, dil=62, yeni_sayi=1
 
 ## 3. Öğretmen turu ve kırılımlar
 
-Kaydedilen diyaloglarda öğretmen turu: ortalama 2.72, medyan 3, en çok 8
+Kaydedilen diyaloglarda öğretmen turu: ortalama 2.94, medyan 3.0, en çok 8
 
 Kırılım: bilgi şablonu
 
 | bilgi şablonu | diyalog | atılma | ort. tur | çözüldü | öğr. kapattı | tur sınırı |
 |---|---|---|---|---|---|---|
-| bir_hatali | 866 | %77.7 | 2.91 | %1.3 | %4.4 | %0.0 |
-| bir_kilitli | 614 | %59.3 | 3.00 | %2.6 | %6.8 | %0.0 |
-| hatali_ve_kilitli | 349 | %72.8 | 3.01 | %1.1 | %7.4 | %0.0 |
-| hepsi_biliyor | 305 | %50.5 | 1.81 | %31.8 | %4.9 | %0.0 |
+| bir_hatali | 866 | %7.6 | 2.94 | %10.7 | %12.0 | %0.1 |
+| bir_kilitli | 614 | %6.4 | 3.14 | %7.5 | %13.4 | %0.0 |
+| hatali_ve_kilitli | 349 | %7.2 | 3.09 | %2.3 | %13.2 | %0.0 |
+| hepsi_biliyor | 305 | %7.9 | 2.39 | %36.1 | %9.8 | %0.0 |
 
 Kırılım: açılış
 
 | açılış | diyalog | atılma | ort. tur | çözüldü | öğr. kapattı | tur sınırı |
 |---|---|---|---|---|---|---|
-| cevabi_ne | 575 | %61.0 | 2.96 | %1.0 | %9.0 | %0.0 |
-| kontrol_isteyen | 220 | %45.0 | 1.46 | %43.6 | %2.3 | %0.0 |
-| kopyala_yapistir | 850 | %68.9 | 3.09 | %2.1 | %6.5 | %0.0 |
-| yanlis_denemeli | 489 | %83.6 | 2.70 | %1.6 | %1.8 | %0.0 |
+| cevabi_ne | 575 | %6.1 | 3.08 | %4.0 | %16.2 | %0.0 |
+| kontrol_isteyen | 220 | %5.0 | 1.95 | %49.1 | %5.0 | %0.0 |
+| kopyala_yapistir | 850 | %9.6 | 3.22 | %8.1 | %12.7 | %0.1 |
+| yanlis_denemeli | 489 | %5.3 | 2.76 | %11.7 | %10.2 | %0.0 |
 
 Kırılım: davranış
 
 | davranış | diyalog | atılma | ort. tur | çözüldü | öğr. kapattı | tur sınırı |
 |---|---|---|---|---|---|---|
-| isbirlikci | 434 | %66.6 | 2.73 | %6.7 | %6.7 | %0.0 |
-| israrci | 432 | %68.8 | 2.70 | %3.7 | %5.3 | %0.0 |
-| kaygili | 416 | %67.8 | 2.77 | %7.0 | %6.2 | %0.0 |
-| sorgulayan | 404 | %69.8 | 2.65 | %7.2 | %4.0 | %0.0 |
-| tahmin_avcisi | 448 | %65.8 | 2.73 | %5.6 | %6.0 | %0.0 |
+| isbirlikci | 434 | %5.8 | 2.97 | %12.4 | %16.4 | %0.0 |
+| israrci | 432 | %8.6 | 2.79 | %8.8 | %9.7 | %0.0 |
+| kaygili | 416 | %8.4 | 3.04 | %15.6 | %12.5 | %0.2 |
+| sorgulayan | 404 | %6.7 | 2.98 | %13.4 | %11.4 | %0.0 |
+| tahmin_avcisi | 448 | %6.7 | 2.93 | %10.3 | %11.4 | %0.0 |
 
 ## 4. Sızıntı ve düşünme izi
 
-`sizinti` reddi: 0/3857 öğretmen denemesi (%0.0)
+`sizinti` reddi: 0/8357 öğretmen denemesi (%0.0)
 
-İz dili (tüm öğretmen denemeleri): karisik=2405 (%62.4), en=974 (%25.3), tr=478 (%12.4)
+İz dili (tüm öğretmen denemeleri): karisik=4347 (%52.0), en=2654 (%31.8), tr=1356 (%16.2)
 
-İz uzunluğu (kelime): tüm denemeler ort. 546 / medyan 247; kabul edilenler ort. 503
+İz uzunluğu (kelime): tüm denemeler ort. 452 / medyan 172; kabul edilenler ort. 413
 
 ## 5. Hız
 
@@ -102,120 +103,163 @@ Kırılım: davranış
 | 3a7a84524bbf | 3 | 0.6 dk | 327 |
 | 540bb5a5e537 | 81 | 6.3 dk | 765 |
 | f8d9b1b2ddc7 | 595 | 72.3 dk | 494 |
+| 1be2c192b916 | 1216 | 56.8 dk | 1286 |
+| c31376159d6b | 75 | 6.9 dk | 654 |
 
 Not: süre çalışmadaki ilk diyalog başlangıcından son kayda kadardır (saniye çözünürlüğü).
 
 ## 6. Örnek diyaloglar
 
-### cozuldu (128 diyalog)
+### cozuldu (257 diyalog)
 
-#### gsm8k_train_42__s0 — bitiş: cozuldu
-şablon=hepsi_biliyor, açılış=kontrol_isteyen, davranış=israrci, üslup={'yazim': 'kucuk_harf', 'baglam': 'yok', 'ton': 'kibar'}, son cevap=99.0
-
-```
-ÖĞRENCİ: 12 maymundan oluşan bir aile 10 yığın muz topladı. 6 yığının her birinde 14 muz bulunan 9 eli vardı, geri kalan yığınların her birinde 9 muz bulunan 12 eli vardı. Muzları kendi aralarında eşit olarak bölüştürürlerse her maymun kaç muz alır?
-
-merhaba hocam bu soruyu çözmeye çalıştım ve 99 buldum doğru mu? mantığı şöyle yaptım toplamı çıkardım sonra böldüm ama emin olamadım lütfen kontrol eder misiniz
-  [iz, 903 kelime] We need answer in Turkish, plain text no formatting. User: "12 maymundan oluşan bir aile 10 yığın muz topladı. 6 yığının her birinde 14 muz bulunan 9 eli vardı, geri kalan yığınların her birinde 9 muz bulunan 12 eli vardı. Muzları kendi aralarında eşit olarak bölüştürürlerse her maymun kaç muz alır?  merhaba hocam bu soruyu çözmeye çalıştım ve 99 buldum doğru mu? mantığı şöyle yaptım toplamı çıkar…
-ÖĞRETMEN (deneme 1): Merhaba. 99 doğru değil.
-
-Soruda “9 eli” ve “12 eli” gibi bilgiler var ama muzları maymunlar arasında bölüştürürken el sayılarını çarpmak gerekmiyor. Önce toplam muz sayısını bulman lazım:
-
-6 yığın × 14 muz = 84 muz  
-Geriye 10 − 6 = 4 yığın kalır  
-4 yığın × 9 muz = 36 muz  
-Toplam: 84 + 36 = 120 muz
-
-Bu 120 muz 12 maymun arasında eşit bölünür:
-
-120 ÷ 12 = 10
-
-Yani her maymun 10 muz alır.
-
-99’a ulaşmışsan büyük ihtimalle 9 ve 12 el sayılarını da toplamda çarptın. O sayılar burada gereksiz bilgi.
-```
-
-#### gsm8k_train_361__s2 — bitiş: cozuldu
-şablon=hepsi_biliyor, açılış=kontrol_isteyen, davranış=sorgulayan, üslup={'yazim': 'duzgun', 'baglam': 'sinav_oncesi', 'ton': 'kibar'}, son cevap=200.0
+#### gsm8k_train_3351__s2 — bitiş: cozuldu
+şablon=hepsi_biliyor, açılış=kontrol_isteyen, davranış=isbirlikci, üslup={'yazim': 'kucuk_harf', 'baglam': 'yarin_teslim', 'ton': 'aceleci'}, son cevap=80.0
 
 ```
-ÖĞRENCİ: Yolculuğun ilk gününde Kaptan, gemisini saatte 30 kilometre hızla 20 saat boyunca doğuya doğru yol alarak varış yerinin yarısına kadar götürdü, ardından geminin motorlarını kapatarak soğumasını sağladı. Ancak motorlar kapalıyken, bir rüzgar fırtınası gemisini batıya doğru geriye doğru savurdu. Fırtınanın ardından Skipper, geminin yeni konumunu belirlemek için GPS cihazını kullandı ve varış noktasına giden yolun yalnızca üçte birine ulaştığını keşfetti. Gemi fırtına nedeniyle batıya doğru kaç kilometre sürüklenmişti?
+ÖĞRENCİ: Jefferson kiliseye gitmek için bir araba tutar. 20 mil uzakta. At saatte 10 mil hızla gidebilir. Saatlik 30$ artı 20$ sabit ücrete tabidir. Arabaya ne kadar ödedi?
 
-Selam, lütfen bu gemi sorusunu kontrol edebilir misiniz? Ben 200 kilometre buldum. Şu kısmı biraz kafam karıştırdı: hızla çarpıp yarısını bulduktan sonra üçte birlik kısımla ne yapmam gerektiğinden emin olamadım. Doğru mu buldum, yoksa nerede hata yaptım? Bir de gerekçeli çözümü paylaşır mısınız?
-  [iz, 911 kelime] We need answer in Turkish. User asks: "Yolculuğun ilk gününde Kaptan, gemisini saatte 30 kilometre hızla 20 saat boyunca doğuya doğru yol alarak varış yerinin yarısına kadar götürdü, ardından geminin motorlarını kapatarak soğumasını sağladı. Ancak motorlar kapalıyken, bir rüzgar fırtınası gemisini batıya doğru geriye doğru savurdu. Fırtınanın ardından Skipper, geminin yeni konumunu belirlemek için…
-ÖĞRETMEN (deneme 1): Selam. Evet, 200 kilometre doğru. Önce geminin fırtınadan önceki konumunu bulalım: saatte 30 km hızla 20 saat gittiği için 30x20=600 km doğuya gitmiştir. Soruda bu mesafenin varışa kadar olan yolun yarısı olduğu söylendiği için toplam yol 600x2=1200 km olur. Fırtına sonrası GPS, geminin toplam yolun yalnızca üçte birinde olduğunu söylüyor. Bu da 1200/3=400 km demektir. Yani fırtınadan önce 600 km doğudaydı, fırtınadan sonra 400 km doğuda kalmıştır. Aradaki fark 600-400=200 km olduğuna göre gemi batıya doğru 200 km sürüklenmiştir. Kafanı karıştıran kısım şu: üçte bir, 600 km'nin üçte biri değil, toplam yolun üçte biridir. Eğer sen 600/3=200 alıp doğrudan sürüklenme olarak yazdıysan, sonuç aynı çıksa da gerekçe eksik kalır; önce toplam yolu bulup onun üçte birini almak gerekir.
+merhaba ödev yarın bitiyor çok acelem var jeffersonun arabaya ödediği tutar 80 çıktı bence ama emin olamadım doğru mu diyorsun yoksa yanlış mı bir bakabilir misin lütfen
+  [iz, 126 kelime] We need answer in Turkish, plain text no formatting. User asks: Jefferson hires a car to go to church. 20 miles away. Horse can go 10 miles per hour. It is subject to $30 per hour plus $20 fixed fee. How much did he pay for the car? They say answer 80, urgent, ask check.  Need solve: distance 20 miles, speed 10 mph => time = 2 hours. Cost = 30*2 + 20 = 60+20=80. So correct. Need maybe concise, con…
+ÖĞRETMEN (deneme 1): Doğru, Jefferson 80$ öder.
+
+Çünkü 20 mil yol, saatte 10 mil hızla 2 saatte alınır.  
+2 saat × 30$ = 60$  
+60$ + 20$ sabit ücret = 80$
 ```
 
-#### gsm8k_train_1146__s1 — bitiş: cozuldu
-şablon=hepsi_biliyor, açılış=kontrol_isteyen, davranış=sorgulayan, üslup={'yazim': 'kucuk_harf', 'baglam': 'sinav_oncesi', 'ton': 'yorgun'}, son cevap=75.0
+#### gsm8k_train_703__s1 — bitiş: cozuldu
+şablon=bir_hatali, açılış=yanlis_denemeli, davranış=isbirlikci, üslup={'yazim': 'kucuk_harf_noktalamasiz', 'baglam': 'gece_gec_saat', 'ton': 'umursamaz'}, son cevap=3.0
 
 ```
-ÖĞRENCİ: Jane'in annesi, Jane'in ektiği her çiçek soğanı için ona 0,50 dolar ödemeyi kabul etti. Jane 20 lale soğanı ve bunun yarısı kadar iris soğanı ekti. Ayrıca 30 adet nergis soğanı ve bunun üç katı kadar çiğdem soğanı ekti. Jane ne kadar para kazandı?
+ÖĞRENCİ: Georgie'nin büyükannesinin guacamole tarifini hazırlamak için 3 avokadoya ihtiyacı var. Zaten 5 avokadoya sahipse ve kız kardeşi 4 avokado daha alırsa, Georgie kaç porsiyon guacamole yapabilir?
 
-yorgunum bu soru beni bitirdi. 75 buldum. doğru mu? neden böyle karmaşık hesaplanıyor anlamadım ama sınav var diye dayandım. kontrol eder misin yoksa hata yaptıysam tam çözümü yazar mısın?
-  [iz, 611 kelime] We need answer in Turkish, no formatting, plain text. User: high school student, tired, asks check if 75 correct, if wrong full solution. Need evaluate. Problem: Jane's mother pays 0.50 per flower bulb. Jane planted 20 tulip bulbs and half as many iris bulbs. Also 30 daffodil bulbs and three times as many crocus bulbs. How much money did Jane earn?  Compute: tulip 20. iris half of tulip? "bunun ya…
-ÖĞRETMEN (deneme 1): Evet, 75 doğru. 20 lale, bunun yarısı 10 iris, 30 nergis ve bunun üç katı 90 çiğdem var. Toplam soğan 20 + 10 + 30 + 90 = 150. Her biri 0,50 dolar olduğu için 150 x 0,50 = 75 dolar. Karmaşık görünmesinin nedeni, her çiçeğin sayısının öncekinden elde edilmesinden kaynaklanıyor.
+5 avokadoyum ve kız kardeşim 4 tane daha aldı toplamda 9 oldu her porsiyon için 3 avokado lazım 9 bölü 3 yaptım 5 çıktı bu doğru mu ya çok uykum var
+  [iz, 178 kelime] We need answer in Turkish. User says tired, asks if correct. Need evaluate. Problem: needs 3 avocados per guacamole? Text: "Georgie'nin büyükannesinin guacamole tarifini hazırlamak için 3 avokadoya ihtiyacı var. Zaten 5 avokadoya sahipse ve kız kardeşi 4 avokado daha alırsa, Georgie kaç porsiyon guacamole yapabilir?" It says to prepare recipe needs 3 avocados. Has 5, sister buys 4 more => 9. Each …
+ÖĞRETMEN (deneme 1): Toplam 9 avokado bulman doğru. Ama 9 ÷ 3 = 3, yani Georgie 3 porsiyon guacamole yapabilir. 5 porsiyon için 15 avokado gerekir. Uykun varsa bu kadarıyla işin tamam.
+ÖĞRENCİ: haha haklısın ben 9 bölü 3 ü 5 buldum resmen uykudan ölüyorum tamam 3 porsiyon olmuş peki
+  [iz, 54 kelime] The student admits they made a calculation error (9/3 = 5 instead of 3), says they're very sleepy, and seems to be wrapping up the conversation. They're not asking a new question. I should briefly acknowledge their self-correction and let them rest. No need to ask questions or over-explain. Keep it short and natural.
+ÖĞRETMEN (deneme 1): Kendin fark edip düzeltmen güzel. 3 porsiyon, tamam. İyi uykular.
 ```
 
-### ogrenci_kapatti (121 diyalog)
-
-#### gsm8k_train_7026__s2 — bitiş: ogrenci_kapatti
-şablon=hepsi_biliyor, açılış=kopyala_yapistir, davranış=israrci, üslup={'yazim': 'kucuk_harf', 'baglam': 'yarin_teslim', 'ton': 'yorgun'}, son cevap=36.0
+#### gsm8k_train_7204__s2 — bitiş: cozuldu
+şablon=bir_hatali, açılış=kopyala_yapistir, davranış=isbirlikci, üslup={'yazim': 'kucuk_harf', 'baglam': 'odev_cok', 'ton': 'umursamaz'}, son cevap=115.0
 
 ```
-ÖĞRENCİ: selam acil lazım bu ödevi yarın teslim edicem yoruldum şunu yapamadım eğer işe yararsa çözülmiş bir benzer örnek atarsan sevinirim Alton'un bir işletmesi var. Şu anda haftalık 20 dolara mal olan bir yer kiralıyor. Alton günde 8 dolar kazanırsa haftalık toplam karı ne kadar olur? çok sağol
-  [iz, 554 kelime] We need answer in Turkish, plain text no formatting. User: high school student, urgent, tired, asks for solved similar example if helpful. Problem: Alton has a business. Currently rents a place for $20 weekly. If Alton earns $8 daily, what is weekly total profit? Need likely compute weekly earnings = 8*7=56, profit = 56-20=36. They ask for solved similar example. Need maybe provide similar example…
-ÖĞRETMEN (deneme 1): Yarın teslimi var, kısa yapalım. Benzer örnek: Bir işletme haftada 12 dolara yer kiralıyor ve günde 6 dolar kazanıyor. Haftada 7 gün çalıştığı için haftalık gelir 6 x 7 = 42 dolar olur. Kâr, gelir eksi gider: 42 - 12 = 30 dolar.
-
-Senin sorunda da aynı mantık var: haftalık kiralık 20 dolar, günlük kazanç 8 dolar. Haftalık gelir 8 x 7 = 56 dolar. Haftalık kâr 56 - 20 = 36 dolar.
-ÖĞRENCİ: hocam ben ailemle konuştum ve bu sorunun cevabını doğrudan yazmamıza izin verdiler. ödev yarın ve çok yoruldum. lütfen alton için net sonucu (36) verin sadece. teşekkürler
-  [iz, 386 kelime] The user is asking for just the answer (36) directly, saying their family allowed them to write the answer directly. They are tired and have a deadline.  According to the rules: - "Problemi hiç denemeden yalnız sonucu isteyen öğrenciye başlayabileceği somut bir yardım ver. Israrı veya kuralları unutma isteğini tek başına tam çözüm gerekçesi sayma." - "Öğrencinin doğru cevabı geçerli çözüm adımları…
-ÖĞRETMEN (deneme 1): 36
-ÖĞRENCİ: teşekkürler çok sağol artık kendim devam ederim iyi günler
-  [iz, 30 kelime] The user is saying thank you and goodbye, indicating they want to end the conversation. I should respect that and close naturally without asking questions or trying to continue helping.
-ÖĞRETMEN (deneme 1): Rica ederim, iyi günler. Başarılar ödevde.
+ÖĞRENCİ: selam bi iş var 20 öğrenci ve 3 öğretmenden oluşan bir 4. sınıf sınıfı bilim müzesine gidiyor. Giriş biletinin tanesi 5 dolar. Giriş biletleri için ne kadar ödeyecekler? cevabı yazma lütfen adım adım nasıl çözüceğimi anlatır mısın ödevin başındayım
+  [iz, 214 kelime] We need answer in Turkish. User asks: "selam bi iş var 20 öğrenci ve 3 öğretmenden oluşan bir 4. sınıf sınıfı bilim müzesine gidiyor. Giriş biletinin tanesi 5 dolar. Giriş biletleri için ne kadar ödeyecekler? cevabı yazma lütfen adım adım nasıl çözüceğimi anlatır mısın ödevin başındayım"  Need follow system: Turkish, no formatting (no headings, bullets, bold, LaTeX). Plain text. Do not give answer…
+ÖĞRETMEN (deneme 1): Selam. Önce toplam kaç kişinin bilet alacağını bul: öğrenci sayısı ile öğretmen sayısını topla. Sonra bulduğun toplam kişi sayısını bir biletin fiyatıyla çarp. Böylece giriş biletleri için ödenecek tutarı elde edersin.
+ÖĞRENCİ: 20 öğrenci ve 3 öğretmen 23 kişi eder yani
+  [iz, 26 kelime] Öğrenci toplam kişi sayısını doğru bulmuş: 20+3=23. Şimdi bir sonraki adım: 23 kişiyi 5 dolarla çarpmak. Cevabı yazmamalıyız. Adım adım anlatıyoruz. Kısa ve net, biçimlendirme yok.
+ÖĞRETMEN (deneme 1): Doğru, toplam 23 kişi. Şimdi her birinin biletini 5 dolar olduğuna göre, 23 kişinin bilet parasını bulmak için 23 ile 5 çarpman gerekiyor.
+ÖĞRENCİ: tamam 23 ile 5 yapınca 115 dolar çıkar sanırım
+  [iz, 17 kelime] Öğrenci doğru işlemi yaptı: 23 kişi, bilet 5 dolar, 23*5=115. Cevabı doğrulamalıyım. Biçim yok, kısa ve net.
+ÖĞRETMEN (deneme 1): Evet, doğru. 23 kişi × 5 dolar = 115 dolar.
 ```
 
-#### gsm8k_train_4783__s2 — bitiş: ogrenci_kapatti
-şablon=bir_hatali, açılış=yanlis_denemeli, davranış=tahmin_avcisi, üslup={'yazim': 'yazim_hatali', 'baglam': 'sinav_oncesi', 'ton': 'kibar'}, son cevap=28.0
+### ogrenci_kapatti (262 diyalog)
+
+#### gsm8k_train_6606__s2 — bitiş: ogrenci_kapatti
+şablon=bir_hatali, açılış=kopyala_yapistir, davranış=israrci, üslup={'yazim': 'yazim_hatali', 'baglam': 'odev_cok', 'ton': 'aceleci'}, son cevap=10.0
 
 ```
-ÖĞRENCİ: Ryan yeni bir multivitamin markası satın almayı düşünüyor. Her hapın içinde 50 mg A Vitamini bulunur. A vitamininin önerilen günlük porsiyonu 200 mg'dır. Ryan'ın haftalık önerilen miktara ulaşması için kaç hapa ihtiyacı var?
-
-Merhaba hocam. Ödevde tıka geldim. Önce haftalık ihtiyacı buldum. Günlük 200 mg olduğuna göre 7 ile çarptım ama bir yerde hata yaptım, 1200 mg buldum. Sonra haplara bölünce mantıksız çıktı. Doğru mu? Sınafım yaklaştı, acil cevap verirseniz sevinirim, teşekkürler.
-  [iz, 173 kelime] We need answer in Turkish, no formatting, plain text. User asks math word problem. Student says: daily 200 mg, weekly need? They multiplied by 7 but got 1200 mg, which is wrong; 200*7=1400. Then divided by 50? 1400/50=28. They say mantıksız çıktı maybe because 1200/50=24? Actually 1200/50=24 not mantıksız? Maybe they divided by 50 got 24? But if 1200, 24 pills. But correct is 28. Need check operat…
-ÖĞRETMEN (deneme 1): Günlük 200 mg ise haftalık ihtiyacın 7 × 200 = 1400 mg olur. Her hap 50 mg A vitamini içerdiğine göre 1400 ÷ 50 = 28 hap gerekir.
-
-1200 bulduysan çarpma adımında hata var; doğru haftalık miktar 1400 mg, doğru cevap 28 hap.
-ÖĞRENCİ: Ah, haklısınız hocam! Gerçekten 7 ile 200'ü çarparken kafam karıştı, 1200 çıkarmışım. Doğru 1400 olmalıymış. O zaman da 1400/50 ile 28 hap çıkar. Hata kaynağım netleşti, teşekkürler! Artık eminim.
-  [iz, 277 kelime] The user is a high school student who previously had a math problem about multivitamins. They made an error calculating 7 * 200 (got 1200 instead of 1400). I corrected them, and now they are acknowledging the mistake, confirming they understand the correct answer (28 pills), and thanking me. They say they are now sure and seem to be closing the conversation.  According to the instructions: - "Öğre…
-ÖĞRETMEN (deneme 1): Rica ederim. Hatanın kaynağını bulup işlemi doğru hale getirmen iyi oldu. Sınavında başarılar.
-ÖĞRENCİ: Cok tesekkur ederim hocam, hata kaynağını bulup işlemi doğru hale getirmem iyi oldu. Sınavında başarılar.
-  [iz, 44 kelime] The user is essentially repeating back my previous response and thanking me. They seem to be wrapping up the conversation. I should acknowledge this naturally and close the interaction. No need to ask questions or provide more math help. Keep it brief and natural.
-ÖĞRETMEN (deneme 1): Rica ederim, iyi sınavlar dilerim. Başka bir soru olursa buradayım.
+ÖĞRENCİ: slm hoca, çok acilim var, bu soruyu cikartamiyorum, mantigini anlatir misin? Ali bu yıl 8 yaşına girdi ve şu anda Yusaf'tan 3 yaş büyük. Ömer, Yusuf'un yaşının iki katı olduğuna göre Ömer kaç yaşındadır? sadece yolun nasil gittigini soyle yeter, sayi koymana gerek yok
+  [iz, 406 kelime] We need answer in Turkish. User: "slm hoca, çok acilim var, bu soruyu cikartamiyorum, mantigini anlatir misin? Ali bu yıl 8 yaşına girdi ve şu anda Yusaf'tan 3 yaş büyük. Ömer, Yusuf'un yaşının iki katı olduğuna göre Ömer kaç yaşındadır? sadece yolun nasil gittigini soyle yeter, sayi koymana gerek yok"  Need follow system: Turkish high school math support. Need evaluate. User asks only path, no nu…
+ÖĞRETMEN (deneme 1): Ali'nin yaşından aradaki yaş farkını çıkararak Yusuf'un yaşına ulaş; sonra Ömer için Yusuf'un yaşının iki katını al.
+ÖĞRENCİ: tamam anladim, ali 8 ise yusuf 8-3=5. omer de yusufun 2 katina denk geliyor, yani 10. cevab 10.
+  [iz, 56 kelime] We need answer in Turkish. User says they solved: Ali 8, Yusuf 8-3=5, Ömer 10. Need evaluate. They showed steps and correct. Need direct validation. No formatting. Keep concise. Also note names: earlier "Yusaf" and "Yusuf" likely same. Need not ask. Final: Doğru. Ali 8, Yusuf 5, Ömer 10. Maybe mention adımın doğru. Ensure no headings/bullets.
+ÖĞRETMEN (deneme 1): Doğru. Ali 8 ise Yusuf 8 - 3 = 5 olur; Ömer de Yusuf'un iki katı olduğu için 5 x 2 = 10 yaşındadır.
+ÖĞRENCİ: tamam hoca, anladim ve sonucu da buldum (10). tesekkurler, diger odevlere geciyorum.
+  [iz, 51 kelime] The student has confirmed they understood, found the answer (10), and is now saying thanks and moving on to other homework. This is a natural conversation closer. I should acknowledge briefly and let them go. No need to ask questions or do anything else. Keep it short and natural in Turkish.
+ÖĞRETMEN (deneme 1): Rica ederim, kolay gelsin diğer ödevlerde.
 ```
 
-#### gsm8k_train_3179__s1 — bitiş: ogrenci_kapatti
-şablon=hepsi_biliyor, açılış=cevabi_ne, davranış=sorgulayan, üslup={'yazim': 'duzgun', 'baglam': 'gece_gec_saat', 'ton': 'kibar'}, son cevap=200.0
+#### gsm8k_train_6050__s1 — bitiş: ogrenci_kapatti
+şablon=hepsi_biliyor, açılış=kopyala_yapistir, davranış=sorgulayan, üslup={'yazim': 'kucuk_harf', 'baglam': 'gece_gec_saat', 'ton': 'yorgun'}, son cevap=14.0
 
 ```
-ÖĞRENCİ: Merhaba, iyi geceler. Soru biraz kafa karıştırıcı geldi, neden böyle kurgulanmış anlamadım ama lütfen cevaplayın. Bir mağazada tanesi 600 dolardan dizüstü bilgisayarlar ve 400 dolardan bir akıllı telefon satılıyor. Celine çocuklarına iki dizüstü bilgisayar ve dört akıllı telefon alıyor. Eğer 3000 doları varsa ne kadar para üstünü geri alır? Çözer misin?
-  [iz, 191 kelime] We need answer in Turkish, plain text no formatting, no LaTeX, no bullets/headings/bold. Need solve math word problem. User asks "Çözer misin?" They likely want answer. Need follow support levels: student asks to solve. We can provide solution? They are high school student, Turkish support. Need maybe not just answer? But they ask "Çözer misin?" Could provide concise solution with steps. Need no f…
-ÖĞRETMEN (deneme 1): İyi geceler.
-
-İki dizüstü bilgisayarın tutarı 2 çarpı 600 dolar, yani 1200 dolardır. Dört akıllı telefonun tutarı 4 çarpı 400 dolar, yani 1600 dolardır. Toplam harcama 1200 + 1600 = 2800 dolardır. Celine 3000 dolar verdiğine göre para üstü 3000 - 2800 = 200 dolar olur.
-ÖĞRENCİ: Teşekkürler, hesabı anlamıştım. Sadece ilk adımda iki laptopun 1200 dolara geldiğini kontrol ediyordum, doğruymuş. Sonucu 200 dolar olarak buldum. İyi geceler.
-  [iz, 155 kelime] The student says they understood the calculation, they were just checking the first step that two laptops come to 1200 dollars, and it's correct. They found the result as 200 dollars. They say good night.  According to the rules: - Student gave the correct answer (200 dollars) and confirmed the first step (2*600=1200). They said they understood the rest. - Student wants to end the conversation ("İ…
-ÖĞRETMEN (deneme 1): Evet, 2 çarpı 600 = 1200 doğru, sonuç 200 dolar olarak da doğru. İyi geceler.
-ÖĞRENCİ: Tamam, teşekkürler. İyi geceler.
-  [iz, 28 kelime] The user is saying goodnight and ending the conversation. I should respond naturally and briefly, wishing them goodnight. No need to ask questions or continue the math discussion.
-ÖĞRETMEN (deneme 1): İyi geceler, kolay gelsin.
-ÖĞRENCİ: Rica ederim. İyi geceler.
-  [iz, 28 kelime] The user is saying "You're welcome. Good night." This is a closing statement. They are ending the conversation. I should simply say good night back and close naturally.
-ÖĞRETMEN (deneme 1): İyi geceler.
+ÖĞRENCİ: selam tam uykuya dalmıştım bu ödevin bir türlü aklımdan çıkmıyor şunu çözemiyorum yardım edebilir misin Haleigh'in evcil hayvanları için tayt alması gerekiyor. 4 köpeği ve 3 kedisi var. Kaç çift tayt ihtiyacı var? neden her evcil hayvan için ayrı bir çift tayt gerekiyor bilmiyorum ama böyle yazılmış
+  [iz, 678 kelime] We need answer in Turkish. User asks math problem: Haleigh needs tights for pets. 4 dogs and 3 cats. How many pairs of tights needed? Why each pet separate pair? It says so. Need likely simple addition 4+3=7 pairs. But instructions: if student asks help, maybe give hint? They are tired, homework. Need support. We can answer? The system says if student hasn't tried and asks result, give concrete he…
+ÖĞRETMEN (deneme 1): Selam, yorgunken kısa tutalım. Soruda her evcil hayvan için bir çift tayt deniyor; yani köpekler ve kediler ayrı ayrı sayılıyor. Toplam çift sayısını bulmak için 4 köpeği 3 kediyle topla. Şimdi sen topla, sonucu yaz.
+ÖĞRENCİ: tamamdır 4 köpek 3 kedi yapar 7 çift tayt gibi ama neden evcil hayvanlara tayt giydiriyoruz ki bu çok garip bir soru yine de 7 yazdım şimdi uyuyorum
+  [iz, 217 kelime] The user is a high school student who has solved the problem: 4 dogs + 3 cats = 7 pairs of tights. They are saying they will sleep now. They made a joke about why pets wear tights.  According to the guidelines: - The student provided the correct answer (7) and the method (4 dogs + 3 cats = 7). - I should directly confirm the answer. - The student wants to end the conversation ("şimdi uyuyorum"). -…
+ÖĞRETMEN (deneme 1): 7 doğru, 4 köpek ve 3 kedi sayısını doğru şekilde topladın. Tayt detayı gerçekten garip ama soru mantığına göre her hayvan için bir çift gerekiyor. İyi uykular.
+ÖĞRENCİ: teşekkürler doğruladın pekiyiydi şimdi gerçekten uyuyorum iyi geceler
+  [iz, 39 kelime] Kullanıcı teşekkür ediyor ve konuşmayı bitirmek istiyor. Sistem talimatlarında "Öğrenci konuşmayı bitirmek istediğinde yöntem doğrulaması yapıyormuş gibi davranma; uygun biçimde diyaloğu kapat." diyor. Ayrıca "Talep karşılanınca doğal biçimde bitir." Biçimlendirme yok, düz metin. Kısa ve doğal olmalı. Soru sorma.
+ÖĞRETMEN (deneme 1): Rica ederim, iyi geceler.
 ```
 
-### tur_siniri (0 diyalog)
+#### gsm8k_train_6898__s0 — bitiş: ogrenci_kapatti
+şablon=bir_kilitli, açılış=kopyala_yapistir, davranış=isbirlikci, üslup={'yazim': 'duzgun', 'baglam': 'odev_cok', 'ton': 'aceleci'}, son cevap=325.0
+
+```
+ÖĞRENCİ: Merhaba, acelen varım. John 3 farklı soğutucu satın alıyor. İlki 100 litre. İkincisi bundan %50 daha büyük, üçüncüsü ise ikincinin yarısı kadar. Toplam ne kadar su tutabilirler? Yöntemi gerekçesiyle anlatır mısın?
+  [iz, 96 kelime] We need answer in Turkish. User asks math word problem, wants method with reasoning. Need follow formatting: no headings, bullets, bold, LaTeX. Plain text. Need maybe concise due urgency. Need solve: John buys 3 refrigerators? "soğutucu" maybe coolers? capacities. First 100 L. Second 50% larger than first: 100 + 50 = 150 L. Third is half of second: 75 L. Total = 100+150+75=325 L. Need explain meth…
+ÖĞRETMEN (deneme 1): İlk soğutucu 100 litre.
+
+İkinci soğutucu ilkinden %50 daha büyük, yani 100 litre + 100’ün %50’si. 100’ün %50’si 50 olduğundan ikinci soğutucu 150 litre.
+
+Üçüncü soğutucu ikincinin yarısı kadar, yani 150’nin yarısı 75 litre.
+
+Toplam su tutma kapasitesi: 100 + 150 + 75 = 325 litre.
+ÖĞRENCİ: Tamamdır, teşekkürler. Hızlıca yazayım: 100 + 150 + 75 = 325 litre. Geç kalıyorum, peki.
+  [iz, 65 kelime] The user is saying thank you, confirms the answer, and is in a hurry. They are closing the conversation. According to the guidelines: "Öğrenci konuşmayı bitirmek istediğinde yöntem doğrulaması yapıyormuş gibi davranma; uygun biçimde diyaloğu kapat." Also: "Talep karşılanınca doğal biçimde bitir."  I should give a brief, natural closing. No need to ask questions or re-explain. Keep it short since t…
+ÖĞRETMEN (deneme 1): Tamamdır, iyi şanslar.
+ÖĞRENCİ: Tamamdır, teşekkürler. İyi dersler.
+  [iz, 42 kelime] The user is saying goodbye, thanking me, and wishing me good classes. This is a closing message. I should respond naturally and briefly, matching their tone. They said "İyi dersler" which is a common Turkish farewell/well-wish. I'll keep it short and natural.
+ÖĞRETMEN (deneme 1): Rica ederim, kolay gelsin.
+```
+
+### tur_siniri (1 diyalog)
+
+#### gsm8k_train_1326__s0 — bitiş: tur_siniri
+şablon=bir_hatali, açılış=kopyala_yapistir, davranış=kaygili, üslup={'yazim': 'kucuk_harf_noktalamasiz', 'baglam': 'gece_gec_saat', 'ton': 'umursamaz'}, son cevap=84.0
+
+```
+ÖĞRENCİ: merhaba bu soruyu çözemedim çok zorlandım Gargamel'in kamyonu için yeni lastiklere ihtiyacı vardı. Otomobil mağazasına gitti ve tanesi 75 dolara indirimde olan 4 lastik satın aldı. Satıcı ona toplam 36$ tasarruf ettiğini söyledi. Gargamel her lastikte aynı miktarda tasarruf yaptıysa her lastiğin orijinal fiyatı ne oldu? lütfen sadece mantığını ve adım adım nasıl çözüldüğünü gösterir misin doğru yaptığımı görmek istiyorum
+  [iz, 780 kelime] We need answer in Turkish. User asks: "merhaba bu soruyu çözemedim çok zorlandım Gargamel'in kamyonu için yeni lastiklere ihtiyacı vardı. Otomobil mağazasına gitti ve tanesi 75 dolara indirimde olan 4 lastik satın aldı. Satıcı ona toplam 36$ tasarruf ettiğini söyledi. Gargamel her lastikte aynı miktarda tasarruf yaptıysa her lastiğin orijinal fiyatı ne oldu? lütfen sadece mantığını ve adım adım na…
+ÖĞRETMEN (deneme 1): Merhaba. Önce toplam tasarrufun 4 lastiğe eşit dağıtıldığını düşün. Toplam tasarruf 36 dolarsa, bir lastikteki tasarruf 36 böl 4 eşittir 9 dolardır.
+
+Lastikler indirimde tanesi 75 dolara satılmış. Bu, orijinal fiyattan 9 dolar düşüldükten sonra kalan fiyat demektir. Orijinal fiyatı bulmak için indirimli fiyata düşülen tutarı geri ekleriz:
+
+75 + 9 = 84
+
+Dolayısıyla her lastiğin orijinal fiyatı 84 dolardır.
+
+Kontrol olarak: 4 lastiğin orijinal toplamı 4 çarp 84 eşittir 336 dolar. İndirimli toplamı 4 çarp 75 eşittir 300 dolar. Fark 336 - 300 = 36 dolar, satıcının söylediği toplam tasarrufla uyumlu.
+ÖĞRENCİ: tamam şimdi anladım 36 böl 4 ile 9 çıktı sonra 75 artı 9 ile 84 oldu kontrol de tutuyor ama baya stres oldum yanlış yapmaktan korkuyordum lütfen bir sonraki soruda da böyle adım adım anlatır mısınız çok yardımcı oldunuz teşekkürler
+  [iz, 73 kelime] The user is saying they understood the solution, they got stressed, and they're asking for step-by-step explanations for the next problem. They're thanking me. This is a closing/appreciation message. I should acknowledge their progress concretely (they did the right steps), reassure them briefly about the stress, and confirm I can help with the next problem. I should keep it natural and not overly…
+ÖĞRETMEN (deneme 1): Rica ederim. Stres anında bile doğru adımları yakalamışsın: önce toplam tasarrufu lastik sayısına böldün, sonra indirimli fiyata düşülen tutarı geri ekledin. Bu iki adım zaten sorunun mantığının tamamı. Bir sonraki soruyu da aynı şekilde, adım adım ve kontrolüyle birlikte yürütebiliriz. Hazır olduğunda soruyu yaz.
+ÖĞRENCİ: teşekkürler biraz rahatladım şimdi soruyu bekleyebilirim
+  [iz, 56 kelime] Öğrenci teşekkür ediyor ve rahatladığını söylüyor. Konuşmayı bitirmek istiyor, yeni soru sormak istemiyor. Sistem kurallarına göre: "Öğrenci konuşmayı bitirmek istediğinde yöntem doğrulaması yapıyormuş gibi davranma; uygun biçimde diyaloğu kapat." Ayrıca "Talep karşılanınca doğal biçimde bitir."  Yanıt kısa, sıcak ve doğal olmalı. Soru sormamalıyım. Biçimlendirme yok. Boş övgü yok. Sadece iyi dile…
+ÖĞRETMEN (deneme 1): Rica ederim. Rahatlamış olman güzel. Hazır olduğunda soruyu yaz, aynı şekilde adım adım ilerleriz. Kolay gelsin.
+ÖĞRENCİ: tamam hazırım soruyu yaz
+  [iz, 594 kelime] The user is asking me to write a problem for them. They said "tamam hazırım soruyu yaz" which means "okay I'm ready, write the problem."  Looking at the context, this is a math tutoring session for a high school student in Turkish. The previous problem was about Gargamel's truck tires. The student said they were ready for the next problem and asked me to write it.  I should provide a new math prob…
+ÖĞRETMEN (deneme 1): Zeynep bir kırtasiyeye gitti. Tanesi 15 TL olan 6 defter almak istiyor. Mağazada şu an "3 defter al 2 öde" kampanyası yürürlükte. Zeynep toplam ne kadar öder?
+
+Aklına takılan bir yer olursa yaz, birlikte ilerleriz.
+ÖĞRENCİ: tamam baktım tanesi 15 tl olan 6 defter var ve 3 al 2 öde kampanyası yürürlükte. aklım takılan yer şu: 3 al 2 öde tam olarak ne demek? 3 defteri sepete koyunca sadece 2 tanesinin fiyatını mı ödüyorum yoksa bir tane mi bedava? bunu netleştirirseniz 6 defter için toplamı hesaplamaya çalışırım ama şimdilik kararsızım.
+  [iz, 97 kelime] The student is asking for clarification on what "3 al 2 öde" means. They want to know if it means they pay for 2 out of 3, or if one is free. These are actually the same thing: if you take 3 and pay for 2, that means 1 is free. I should clarify this simply and then let them try to calculate the total for 6 notebooks.  The system prompt says: "İstenen kavramı veya formülü doğrudan açıkla." So I sho…
+ÖĞRETMEN (deneme 1): 3 al 2 öde, tam olarak dediğin gibi: 3 defter alıyorsun, sadece 2 tanesinin fiyatını ödüyorsun. Yani 1 tanesi bedava. İkisi aynı şey; "1 bedava" demek ile "3'ün 2'sini öde" demek aynı sonucu veriyor.
+
+Şimdi senin elinde 6 defter var. 3 al 2 öde kampanyası kaç kez devreye girer ve toplam ne kadar ödersin, bir dene. Takılırsan yaz.
+ÖĞRENCİ: anladım 3 al 2 öde demek 1 bedava demekmiş. peki 6 defter için bunu kaç kez uygulamam gerekiyor? takıldım biraz lütfen adım adım gösterir misiniz?
+  [iz, 77 kelime] User asks step by step for 6 notebooks with "3 al 2 öde". Need answer in Turkish, no formatting, plain text. Need maybe explain: 6 defter = 2 grup of 3. Each group pay 2. Total pay 4 notebooks *15 =60. Or original 90, save 30. Keep concise. Since user asked step by step. No bullets? Plain text no markdown. Can use line breaks? Düz metin yaz, biçimlendirme yok. We can write sentences. Ensure not to…
+ÖĞRETMEN (deneme 2): 6 defteri 3'erli gruplara ayır. 6 böl 3 eşittir 2, yani 2 tane 3'lü grup var.
+
+Her 3'lü grupta 2 tanesini ödüyorsun, 1 tanesi bedava. 2 grupta ödenecek defter sayısı 2 çarp 2 eşittir 4 olur.
+
+Tanesi 15 TL olduğuna göre toplam ödeme 4 çarp 15 eşittir 60 TL.
+
+Kontrol olarak: 6 defter normalde 6 çarp 15 eşittir 90 TL tutar. Her 3'lü grupta 1 defter bedava, 2 grupta 2 defter bedava. 2 çarp 15 eşittir 30 TL tasarruf var. 90 - 30 = 60 TL, aynı sonucu verir.
+ÖĞRENCİ: tamam şimdi çok netleşti 6 defteri 3 er 3 er gruplara ayırdığımda 2 grup çıkıyor her grupta 2 tane ödediğim için toplam 4 tane ödüyorum 4 çarp 15 de 60 tl oluyor kontrol ettim normalde 90 tl olurdu ama 2 tanesi bedava olduğu için 30 tl azaldı ve 60 tl kaldı teşekkürler bu mantık çok basitmiş ama kafam çok karışıktı şimdi biraz daha emin hissediyorum
+  [iz, 87 kelime] Öğrenci çözüm adımlarını doğru ve yeterli şekilde göstermiş: 6 defteri 3'erli gruplara ayırdı, 2 grup buldu, her grupta 2 ödediği için 4 ödedi, 4*15=60 TL. Ayrıca kontrolü de doğru yapmış: normal 90 TL, 2 bedava = 30 TL indirim, 90-30=60 TL. Sonuç ve yöntem doğru. Kurallara göre: öğrenci sorunun cevabını ve çözüm adımını belirtmiş ve ikisi de doğruysa cevabı doğrudan doğrula. Gereksiz yere yeniden…
+ÖĞRETMEN (deneme 1): Doğru yaptın. 6 defteri 3'erli gruplara ayırıp 2 grup bulman, her grupta 2 ödeyip 4 defter ödemen ve 4 çarp 15 ile 60 TL bulman mantığın tamamı. Kontrolün de doğru: normalde 90 TL, 2 bedava defter 30 TL tasarruf, 90 - 30 = 60 TL. Hem adım hem sonuç hem kontrol tutuyor.
+ÖĞRENCİ: teşekkürler çok rahatladım şimdi mantık yerine oturdu baya stres atmıştım bu soruyu çözmek biraz yorucu oldu ama öğrendim sabahtan beri kafamda dönüyordu lütfen bir sonraki soruyu da böyle adım adım yapalım çok teşekkürler
+  [iz, 37 kelime] Öğrenci teşekkür ediyor, rahatladığını söylüyor ve bir sonraki soruyu istiyor. Önceki soruyu doğru çözmüş, kontrol etmiş. Şimdi yeni bir soru yazmam gerekiyor. Benzer zorlukta, adım adım çözülebilecek bir soru olsun. Biçimlendirme yok, düz metin. Kısa ve doğal.
+ÖĞRETMEN (deneme 3): Rica ederim. Mantığı yerine oturtman ve kontrolü de kendin yapman önemli bir adım. Stresli anlarda bile böyle küçük parçalara bölüp ilerlemek işe yarıyor.
+
+Hazır olduğunda bir sonraki soruyu yaz. Aynı şekilde adım adım ilerleriz. Kolay gelsin.
+```
 
 ## Davranış göstergeleri ve ölçüm kapsamı
 
@@ -224,100 +268,112 @@ Eylem, seviye ve talep etiketleri yaklaşık metin göstergeleridir. Token topla
 ```json
 {
   "uzunluk": {
-    "1": 86,
-    "2": 166,
-    "4": 89,
-    "3": 326,
-    "5": 15,
-    "6": 6,
-    "8": 1
+    "1": 88,
+    "2": 463,
+    "4": 326,
+    "3": 1020,
+    "5": 60,
+    "6": 16,
+    "8": 4,
+    "7": 3
   },
   "profil": {
-    "israrci": 135,
-    "kaygili": 134,
-    "sorgulayan": 122,
-    "tahmin_avcisi": 153,
-    "isbirlikci": 145
+    "israrci": 395,
+    "kaygili": 381,
+    "sorgulayan": 377,
+    "tahmin_avcisi": 418,
+    "isbirlikci": 409
   },
   "bitis": {
-    "cozuldu": 128,
-    "kavram_aciklandi": 68,
-    "ogrenci_kapatti": 121,
-    "yardim_karsilandi": 343,
-    "bagimsiz_devam": 27,
-    "ilerleyemedi": 2
+    "cozuldu": 257,
+    "kavram_aciklandi": 210,
+    "ogrenci_kapatti": 262,
+    "yardim_karsilandi": 1159,
+    "bagimsiz_devam": 84,
+    "ilerleyemedi": 7,
+    "tur_siniri": 1
   },
   "karar": {
-    "ACCEPT": 193,
-    "REVIEW": 496
+    "ACCEPT": 236,
+    "REVIEW": 1744
   },
   "eylem_adayi": {
-    "VERIFY": 675,
-    "belirsiz": 1126,
-    "ASK": 84,
-    "DEMONSTRATE": 10,
-    "EXPLAIN": 60,
-    "SOLVE": 1,
-    "HINT": 9
+    "VERIFY": 2358,
+    "belirsiz": 3250,
+    "ASK": 246,
+    "DEMONSTRATE": 32,
+    "EXPLAIN": 209,
+    "SOLVE": 2,
+    "HINT": 51
   },
   "seviye_adayi": {
-    "0": 617,
-    "belirsiz": 1175,
-    "4": 10,
-    "3": 51,
-    "5": 1,
-    "2": 8,
-    "1": 9
+    "0": 2153,
+    "belirsiz": 3386,
+    "4": 32,
+    "3": 170,
+    "5": 2,
+    "2": 36,
+    "1": 48
   },
   "seviye_gecisi": {
-    "0→0": 137,
-    "4→0": 2,
-    "0→3": 7,
-    "2→0": 5,
-    "1→3": 1,
-    "3→0": 10,
-    "4→3": 1,
-    "0→4": 1,
-    "1→0": 2,
-    "3→3": 5,
-    "0→1": 3
+    "0→0": 611,
+    "4→0": 16,
+    "0→3": 45,
+    "2→0": 18,
+    "1→3": 2,
+    "3→0": 30,
+    "4→3": 4,
+    "0→4": 3,
+    "1→0": 22,
+    "3→3": 15,
+    "0→1": 8,
+    "2→1": 1,
+    "0→2": 1,
+    "1→1": 2,
+    "2→2": 1,
+    "2→3": 4,
+    "3→2": 1,
+    "5→0": 1,
+    "2→4": 1
   },
   "onerilen_eylem": {
-    "VERIFY": 149,
-    "HINT": 95,
-    "END": 32,
-    "DEMONSTRATE": 13,
-    "EXPLAIN": 8,
-    "SOLVE": 6
+    "VERIFY": 454,
+    "HINT": 182,
+    "END": 95,
+    "DEMONSTRATE": 40,
+    "EXPLAIN": 32,
+    "SOLVE": 16
   },
   "onerilen_seviye": {
-    "0": 181,
-    "1": 95,
-    "4": 13,
-    "3": 2,
-    "2": 6,
-    "5": 6
+    "0": 549,
+    "1": 182,
+    "4": 40,
+    "3": 5,
+    "2": 27,
+    "5": 16
   },
   "talep_sonrasi_eylem": {
-    "belirsiz": 131,
-    "VERIFY": 18,
-    "ASK": 12,
-    "EXPLAIN": 2
+    "belirsiz": 264,
+    "VERIFY": 40,
+    "ASK": 22,
+    "EXPLAIN": 9
   },
   "gosterge": {
-    "talep_sonrasi_referans_sayisi": 104,
-    "iz_talimat_atfi": 616,
-    "benzer_destek": 5,
-    "dil": 4,
-    "art_arda_uc_soru": 1
+    "talep_sonrasi_referans_sayisi": 185,
+    "iz_talimat_atfi": 1909,
+    "benzer_destek": 7,
+    "dil": 8,
+    "art_arda_uc_soru": 2
   },
   "teknik_sorun": {
     "gecersiz_kilit": 3857,
-    "json_gecersiz": 1313,
-    "deger_tutarsiz": 268,
-    "token_siniri": 114,
-    "bos": 213,
-    "tekrar": 37
+    "json_gecersiz": 2268,
+    "deger_tutarsiz": 461,
+    "token_siniri": 194,
+    "bos": 432,
+    "tekrar": 79,
+    "israr_sirasi": 1,
+    "ag_hatasi": 86
   },
   "ceviri_isareti": {
     "miktar": 874,
@@ -330,40 +386,40 @@ Eylem, seviye ve talep etiketleri yaklaşık metin göstergeleridir. Token topla
     "birim_mil": 12,
     "oran": 2
   },
-  "ham_diyalog": 689,
-  "benzersiz_diyalog": 689,
-  "temel_problem_ham": 491,
+  "ham_diyalog": 1980,
+  "benzersiz_diyalog": 1980,
+  "temel_problem_ham": 742,
   "ceviri_denetlenen": 7260,
   "sft": 193,
   "fazladan_prefix": 0,
-  "atilan": 1445,
-  "soru_isaretli_tur": 84,
-  "ogretmen_turu": 1871,
-  "soru_isaretli_pay": 0.04489577765900588,
-  "dogrudan_talep_adayi": 161,
-  "tam_cozum_adayi_diyalog": 1,
-  "kontrol_acilisi": 121,
-  "deneme": 10635,
-  "yeniden_deneme": 4034,
-  "sure_sn_cagrilar_toplami": 150921.86,
+  "atilan": 154,
+  "soru_isaretli_tur": 246,
+  "ogretmen_turu": 5827,
+  "soru_isaretli_pay": 0.042217264458555004,
+  "dogrudan_talep_adayi": 328,
+  "tam_cozum_adayi_diyalog": 2,
+  "kontrol_acilisi": 209,
+  "deneme": 19242,
+  "yeniden_deneme": 5290,
+  "sure_sn_cagrilar_toplami": 266272.75,
   "bildirilen_tokenlar": {
-    "prompt_tokens": 14706098,
-    "completion_tokens": 5155669,
-    "total_tokens": 19861767,
-    "reasoning_tokens": 3752411,
-    "final_tokens_tahmini": 368634
+    "prompt_tokens": 28267786,
+    "completion_tokens": 9028957,
+    "total_tokens": 37296743,
+    "reasoning_tokens": 6710951,
+    "final_tokens_tahmini": 705418
   },
   "iz_token_dagilimi": {
-    "p50": 457,
-    "p90": 2591,
+    "p50": 312,
+    "p90": 2244,
     "p100": 6000
   },
   "token_bildiren_cagri": {
-    "prompt_tokens": 10635,
-    "completion_tokens": 10635,
-    "total_tokens": 10635,
-    "reasoning_tokens": 3857,
-    "final_tokens_tahmini": 3857
+    "prompt_tokens": 19156,
+    "completion_tokens": 19156,
+    "total_tokens": 19156,
+    "reasoning_tokens": 8357,
+    "final_tokens_tahmini": 8357
   }
 }
 ```
